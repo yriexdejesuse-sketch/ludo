@@ -669,9 +669,13 @@ qui est en fait un choix assumé.
    `isAiTurn()` ; l'humain `canAct()`.
 6. **Les scores de l'IA ne s'appliquent jamais en tant que règles** —
    `pickAiMove` ne choisit que *parmi* les coups renvoyés par le moteur.
-7. **En ligne, le client ne décide de rien** : tout passe par le serveur,
-   qui rejoue l'action avec le moteur (un modificateur de client ne peut
-   donc pas tricher).
+7. **En ligne, le client ne décide de rien** : ~~tout passe par le serveur~~ —
+   ⚠️ **faux depuis la v2 Firestore** : avec `backends.js`, c'est le navigateur
+   du joueur qui exécute `engine.actionRoll` / `engine.actionMove` dans une
+   transaction Firestore (les *règles* empêchent un inconnu d'écrire dans une
+   salle, pas un occupant de tricher sur SA partie). Le serveur `server.js`
+   reste autoritaire, mais il n'est **pas** utilisé par le site Vercel.
+   Correction prévue : serveur Socket.IO (voir §12).
 8. **Les tests sont le filet de sécurité** : toute règle touchée doit
    laisser les3 suites vertes (§10). Le scénario1 des tests moteur joue
    **200 parties aléatoires** — il attrape l'essentiel des régressions.
@@ -687,3 +691,35 @@ qui est en fait un choix assumé.
 3. Lancer `node test.js` : chaque test décrit une règle en clair.
 4. Lancer le serveur, jouer une partie locale, ouvrir la console du navigateur.
 5. Revenir à ce document §11 chaque fois qu'on veut modifier quelque chose.
+
+---
+
+## 12. Journal — v2026-11-27 : sécurité, son, accessibilité
+
+### Ce qui a été fait
+
+| Sujet | Détail |
+|---|---|
+| **Règles Firestore** | `firestore.rules` : session Firebase anonyme obligatoire ; lecture = tout joueur connecté ; écriture = occupants de la salle (`uid` dans chaque siège) ; `delete` = membre. Publiées via Firebase CLI (`firebase deploy --only firestore:rules`). |
+| **Session anonyme** | `app.js` → `loadFirestore` : `signInAnonymously` invisible, `uid` renvoyé à `backends.js` (`makeFire`) qui l'écrit dans `seats[i].uid`. `onlineAuthGuard()` prévient si l'auth est désactivée. |
+| **XSS** | `esc()` appliqué au bandeau de tour et à la chronique (le journal et les noms viennent du réseau). |
+| **Son** | déclenchement du manger déplacé dans `playStateSounds(oldS,newS)` (diff de `stats.*.ate`) : il sonne chez tous les joueurs. `Snd.unlock()` sur pointerdown/touchstart/keydown/visibilitychange (Chrome suspend l'audio en arrière-plan). |
+| **Clavier** | `pawnEl` et les deux dés : `tabindex=0`, `role=button`, `aria-label`, `Entrée`/`Espace`. Focus visible (halo SVG) + `prefers-reduced-motion`. |
+| **Déploiement** | `public/vercel.json` : `deploymentEnabled: {main:true}` — le fichier est lu comme **config** (Root Directory = `public`), son `false` bloquait tous les pushs. |
+| **Nettoyage** | `syro-supabase.js`, `auth.js`, `supabase-config.js` supprimés (jamais chargés par `index.html`). Faux compteur, mention Supabase, favicon 404, `user-scalable=no`, liens morts du footer corrigés. Open Graph ajouté. |
+
+### Vérifications exécutées
+
+- `node test.js` → 16/16
+- `node test_backends.js` → 10/10
+- Sonde anonyme : `GET /documents/rooms` sans jeton → **403** ; avec session anonyme → **200**
+- `audit/scripts/verify-rules2.js` : création 200, coup joué 200, sabotage 403, suppression par un inconnu 403, join 200
+- Uniformité des dés : 36 combinaisons entre 14 790 et 15 211 sur ~533 000 lancers
+
+### Dette technique connue
+
+1. **Autorité client** (point 7 ci-dessus) : un occupant peut falsifier sa propre partie. Vraie correction = serveur Socket.IO / Durable Objects.
+2. **Chrono 15 s** (`app.js` `startChrono`) : côté client seulement, il joue un coup **au hasard** et ne se déclenche pas si l'adversaire a fermé son onglet.
+3. **`stackOffsets`** : renvoie 4 positions max ; 5 pions sur la même case ⇒ `undefined[0]` (rendu gelé).
+4. **PNG lourd** : `public/img/foot-players.png` = 2,8 Mo (à passer en WebP).
+5. **Anciennes salles** (avant `uid`) : inaccessibles sous les nouvelles règles — normal.

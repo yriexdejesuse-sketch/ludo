@@ -2,10 +2,20 @@
 
 ## ▶ Joue direct : https://syro-ludo.vercel.app
 
-Ouvre le lien : l'onglet affiche **SYRO GAMES (v2026-11-24)**.
+Ouvre le lien : l'onglet affiche **SYRO GAMES (v2026-11-27)**.
 Si tu vois une ancienne version, fais **Ctrl+Maj+R** (vide cache Vercel).
 
 Jeu complet : **local 2/3/4 joueurs** (même écran), **vs ordinateur**, **en ligne** avec un code/lien. Thème SYRO clair/sombre, plateau qui pivote, **boutique 100% gratuite** (sans achat, sans compte).
+
+## 🔒 Nouveautés v2026-11-27 (sécurité + accessibilité)
+
+- **Base Firestore fermée** : session Firebase **anonyme** (invisible, aucun compte) + règles `firestore.rules` — lecture réservée aux joueurs connectés, écriture réservée aux occupants de la salle. *Avant : n'importe qui sur Internet lisait les prénoms et pouvait effacer les parties.*
+- **Déploiement réparé** : `public/vercel.json` passe en `deploymentEnabled: {main: true}`. Ce fichier étant lu comme **configuration** Vercel (Root Directory = `public`), son `false` bloquait silencieusement tous les `git push`.
+- **Son fiable** : le son du manger est déclenché par le **diff d'état** (donc chez **tous** les joueurs, pas seulement celui qui a joué) et l'AudioContext est réveillé à chaque interaction et au retour d'onglet.
+- **Clavier** : pions et dés focusables (`Tab` + `Entrée`/`Espace`), halo de focus, `prefers-reduced-motion` respecté.
+- **Nettoyage** : code mort Supabase supprimé (`syro-supabase.js`, `auth.js`, `supabase-config.js`), faux compteur « 1 240 en ligne » retiré, mention « Supabase » corrigée, favicon 404 remplacé, zoom mobile réautorisé, balises Open Graph ajoutées.
+
+> ⚠️ **Honnêteté technique** : en ligne, le lancer de dés est calculé par le navigateur du joueur (voir `DOCUMENTATION.md` §12). Les dés sont **équitables** (`crypto.getRandomValues`), mais un joueur qui modifie le code pourrait se donner des 6. Pour du public, il faudra un serveur autoritaire (Socket.IO).
 
 > Hébergement unique : **Vercel** `syro-ludo.vercel.app` (prod `main` → `public/`). GitHub Pages `gh-pages` supprimé le 20 nov 2026 — plus de double hébergement.
 

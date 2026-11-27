@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-11-27';
+const APP_VERSION = 'v2026-11-27b';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -343,9 +343,18 @@ function pawnEl(color, idx) {
     const h = document.createElementNS(NS, 'circle');
     h.setAttribute('r', 4.5); h.setAttribute('cx', -4); h.setAttribute('cy', -4.5);
     h.setAttribute('fill', '#fff'); h.setAttribute('opacity', .7);
+    e.setAttribute('tabindex', '0');
+    e.setAttribute('role', 'button');
+    e.setAttribute('aria-label', 'Pion ' + LABEL[color] + ' ' + (idx + 1) + ' — appuyer pour jouer');
     e.appendChild(c); e.appendChild(ring); e.appendChild(h);
     $('#pawns').appendChild(e);
     e.addEventListener('click', (ev) => { ev.stopPropagation(); onPawnClick(color, idx); });
+    e.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') {
+        ev.preventDefault(); ev.stopPropagation();
+        onPawnClick(color, idx);
+      }
+    });
   }
   return e;
 }
@@ -515,7 +524,7 @@ function runFluidCapture(attackers, captured, onDone){
     setTimeout(()=>{ el.style.transition='transform 180ms cubic-bezier(0.34,1.56,0.64,1)'; el.style.transform=`translate(${toPt[0]}px,${toPt[1]}px) scale(1.1)`; setTimeout(()=>{ el.style.transform=`translate(${toPt[0]}px,${toPt[1]}px) scale(1)`; el.style.transition=''; },190); }, 480);
   });
   // impact son + shake au 2/3 du glisse
-  setTimeout(()=>{ if(captured.length){ playTomScream(); haptic(40); captureShake(); } }, 420);
+  setTimeout(()=>{ if(captured.length){ haptic(40); } }, 420);
   // mangés : s'écrasent puis s'envolent en rotation lente
   setTimeout(()=>{
     if(!captured.length){ onDone(); return; }
@@ -953,9 +962,22 @@ function toast(msg) {
 function diceChanged(a, b) {
   return a.dice[0] !== b.dice[0] || a.dice[1] !== b.dice[1];
 }
+function totalAte(s) {
+  try {
+    return Object.keys(s.stats || {}).reduce((n, c) => n + ((s.stats[c] && s.stats[c].ate) || 0), 0);
+  } catch (e) { return 0; }
+}
 function playStateSounds(oldS, newS) {
   if (newS.ranks.length > oldS.ranks.length && !newS.over) Snd.finish();
   if (newS.over && !oldS.over) Snd.win();
+  /* SYRO 2026-11-27 : le son du manger est déclenché par l'état, pas par
+     l'animation locale — ainsi il sonne chez TOUS les joueurs, même celui
+     qui n'a pas fait le coup (et même si son animation est en retard). */
+  if (totalAte(newS) > totalAte(oldS)) {
+    setTimeout(() => {
+      try { playTomScream(); haptic(40); captureShake(); } catch (e) {}
+    }, 380);
+  }
 }
 function commitState(newG, newLegal, animate, oldState) {
   const old = oldState || G;
@@ -2019,6 +2041,19 @@ if(btnFs){
   const simBtn=$('#simPauseBtn'); if(simBtn) simBtn.onclick = () => setSimPaused(!simPaused);
   $('#die0').onclick = () => onDieClick(0);
   $('#die1').onclick = () => onDieClick(1);
+  // Accessibilité : les dés sont utilisables au clavier (Tab + Entrée/Espace)
+  [$('#die0'), $('#die1')].forEach((el, i) => {
+    if (!el) return;
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', 'Dé ' + (i + 1) + ' — appuyer pour lancer');
+    el.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') {
+        ev.preventDefault(); ev.stopPropagation();
+        onDieClick(i);
+      }
+    });
+  });
   $('#diceHint').onclick = () => {
     if (!G || busy()) return;
     if (G.phase === 'roll' && canAct()) doRoll();
@@ -2145,6 +2180,16 @@ if(btnFs){
 
   $('#board').addEventListener('click', () => hideMini());
   document.addEventListener('click', () => Snd.unlock(), { passive: true });
+  /* SYRO 2026-11-27 : le son ne doit plus « disparaître ».
+     Chrome/Safari suspendent l'audio dès qu'on change d'onglet ou avant
+     le premier geste : on réveille l'AudioContext à chaque interaction
+     et au retour sur l'onglet. */
+  document.addEventListener('pointerdown', () => Snd.unlock(), { passive: true });
+  document.addEventListener('touchstart', () => Snd.unlock(), { passive: true });
+  document.addEventListener('keydown', () => Snd.unlock());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') Snd.unlock();
+  });
 }
 
 async function init() {

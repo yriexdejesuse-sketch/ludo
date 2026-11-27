@@ -537,3 +537,15 @@ input:focus{outline:none;border-color:var(--accent); box-shadow:0 0 0 3px rgba(2
 .club-chip.sel{border-color:var(--accent); box-shadow:0 0 0 3px rgba(224,168,46,.28); background:rgba(224,168,46,.10)}
 .club-chip.random{border-style:dashed}
 .club-chip.random .rnd{font-size:26px;line-height:1.2}
+
+/* ---- Accessibilité clavier (SYRO 2026-11-27) ---- */
+:focus-visible{outline:3px solid var(--accent); outline-offset:2px; border-radius:8px}
+.board-die:focus-visible{outline-offset:3px}
+/* sur le plateau SVG, un contour ne rend pas : on utilise un halo */
+#board [tabindex]:focus-visible{
+  outline:none;
+  filter:drop-shadow(0 0 5px var(--accent)) drop-shadow(0 0 10px var(--accent));
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+}
