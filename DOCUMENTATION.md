@@ -853,3 +853,26 @@ mode observation, ou retour à l'accueil.
 
 **Limite assumée** : un rechargement ne restaure **pas** une partie locale ou
 contre l'IA (aucune sauvegarde d'état) — seul le mode en ligne est repris.
+
+### v2026-11-27j — reprise d'une partie locale / IA après refresh
+
+**Avant** : seul le mode en ligne reprenait (via `?room=` + jeton). Un refresh en
+partie locale, contre l'IA ou en simulateur renvoyait à l'accueil, partie perdue.
+
+**Ajouté** :
+
+| Élément | Rôle |
+|---|---|
+| `SAVE_KEY = 'syro_save_v1'` | clé `localStorage` |
+| `saveLocalNow()` / `scheduleLocalSave()` | sauvegarde différée de 250 ms, appelée depuis `renderPanel()` (donc à chaque état affiché) |
+| `readLocalGame()` | relit la sauvegarde ; ignore si > 24 h ou si la partie est finie |
+| `offerResume()` | affiche « ▶ Reprendre la partie (contre l'ordinateur / à plusieurs / simulateur) » sur l'accueil |
+| `resumeLocalGame()` | restaure `mode`, `G`, `aiColors`, `hotseat`, `you`, `setupColors`, `roomNames`, `seats`, `aiLevel`, `localPlayers` ; recalcule `legal` via `commitState` |
+| `clearLocalGame()` | appelée au lancement d'une nouvelle partie et à la fin de partie (`checkOver`) |
+
+**Sérialisé** : `G` tel quel (l'état du moteur est 100 % données : nombres,
+tableaux, objets) — pas de fonction, pas de classe, donc `JSON.stringify` suffit.
+
+**Limites** : pas de reprise entre appareils ; une sauvegarde de plus de 24 h est
+ignorée ; en navigation privée le stockage peut être refusé (le jeu continue,
+simplement sans reprise).

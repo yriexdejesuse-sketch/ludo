@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-11-27i';
+const APP_VERSION = 'v2026-11-27j';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -978,6 +978,7 @@ function renderChrome() {
   renderHint();
 }
 function renderPanel() {
+  scheduleLocalSave();   /* sauvegarde locale (hors ligne) : permet la reprise après refresh */
   applyBoardOrientation();
   if(window.SyroAuth) try{ const e=SyroAuth.getEq(); document.documentElement.dataset.boardSkin=e.board||'board_classic'; document.documentElement.dataset.diceSkin=e.dice||'dice_classic'; }catch(e){}
   renderChrome();
@@ -1441,6 +1442,7 @@ async function renderLeaderboard(){
 function checkOver() {
   if (G && G.over && !overShown) {
     overShown = true;
+    clearLocalGame();      /* partie finie : plus rien à reprendre */
     setTimeout(showOver, 900);
   }
 }
@@ -1716,7 +1718,79 @@ function autoStep() {
   executeMove(best.die, best.m);
   if (!autoTimer) autoTimer = setTimeout(autoStep, 900);
 }
+/* ============================================================
+   SAUVEGARDE LOCALE — reprendre une partie locale / IA après un refresh
+   ============================================================ */
+const SAVE_KEY = 'syro_save_v1';
+const SAVE_MAX_AGE = 24 * 3600 * 1000; // on ignore une sauvegarde de + 24 h
+let saveTimer = null;
+
+function saveLocalNow() {
+  if (!G || !started || mode === 'online' || G.over) return;
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      v: 1, at: Date.now(), mode, G,
+      aiColors: Array.from(aiColors || []),
+      hotseat, you, setupColors, roomNames, seats, aiLevel,
+      localPlayers, localCount, onlineCount
+    }));
+  } catch (e) { /* quota / navigation privée : on ignore */ }
+}
+function scheduleLocalSave() {
+  if (!G || mode === 'online' || !started) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveLocalNow, 250);
+}
+function clearLocalGame() {
+  clearTimeout(saveTimer); saveTimer = null;
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  const b = document.getElementById('btnResume');
+  if (b) b.style.display = 'none';
+}
+function readLocalGame() {
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (!d || !d.G || !d.G.players || !d.mode) return null;
+    if (Date.now() - (d.at || 0) > SAVE_MAX_AGE) return null;
+    if (d.G.over) return null;
+    return d;
+  } catch (e) { return null; }
+}
+function offerResume() {
+  const d = readLocalGame();
+  const b = document.getElementById('btnResume');
+  if (!b) return;
+  if (!d) { b.style.display = 'none'; return; }
+  const label = d.mode === 'ai' ? 'contre l\'ordinateur' : d.mode === 'sim' ? 'simulateur' : 'à plusieurs';
+  b.textContent = '▶ Reprendre la partie (' + label + ')';
+  b.style.display = '';
+}
+function resumeLocalGame() {
+  const d = readLocalGame();
+  if (!d) { toast('Aucune partie à reprendre.'); offerResume(); return; }
+  mode = d.mode; hotseat = !!d.hotseat; you = d.you || null;
+  aiColors = new Set(Array.isArray(d.aiColors) ? d.aiColors : []);
+  roomNames = Array.isArray(d.roomNames) ? d.roomNames : [];
+  seats = Array.isArray(d.seats) ? d.seats : [];
+  if (d.setupColors) setupColors = d.setupColors;
+  if (typeof d.aiLevel === 'string') aiLevel = d.aiLevel;
+  if (Array.isArray(d.localPlayers)) localPlayers = d.localPlayers;
+  if (typeof d.localCount === 'number') localCount = d.localCount;
+  if (typeof d.onlineCount === 'number') onlineCount = d.onlineCount;
+  room = { code: null, token: null };
+  started = true; overShown = false; selectedDie = null;
+  clearFx();
+  try { $('#modalOver').classList.add('hidden'); } catch (e) {}
+  try { buildBoard(); } catch (e) {}
+  const g = d.G;
+  G = null;
+  commitState(g, null, false, null);
+  showScreen('game');
+  toast('Partie reprise ✅');
+}
+
 function startSim() {
+  clearLocalGame();
   mode = 'sim'; hotseat = false; you = null;
   const cols = simPlayers.slice(0, simCount).map(p=>p.color);
   const names = simPlayers.slice(0, simCount).map(p=>p.name.trim()||('Ordi '+(simPlayers.indexOf(p)+1)));
@@ -1735,6 +1809,7 @@ function startSim() {
   renderPanel(); setTimeout(()=>{ try{ applySkinsToBoard(); renderDice(); }catch(e){} },80);
 }
 function startLocal() {
+  clearLocalGame();
   mode = 'local'; hotseat = true; you = null; aiColors = new Set();
   started = true; overShown = false; selectedDie = null;
   try{ if(SyroAuth.getEq().board==='board_foot') footPick=pickFootClubs(); }catch(e){}
@@ -1753,6 +1828,7 @@ function startLocal() {
   renderPanel(); setTimeout(()=>{ try{ applySkinsToBoard(); renderDice(); }catch(e){} },80);
 }
 function startAiGame() {
+  clearLocalGame();
   mode = 'ai'; hotseat = false; overShown = false; selectedDie = null;
   started = true;
   try{ if(SyroAuth.getEq().board==='board_foot') footPick=pickFootClubs(); }catch(e){}
@@ -2000,6 +2076,7 @@ function bind() {
   const goMenu = () => showScreen('menu');
   const goHero = () => { stopWatch(); showScreen('hero'); };
   if ($('#btnPlayGuest')) $('#btnPlayGuest').onclick = goMenu;
+  if ($('#btnResume')) $('#btnResume').onclick = () => resumeLocalGame();
   if ($('#btnBackHero')) $('#btnBackHero').onclick = goHero;
   if ($('#linkRulesHero')) $('#linkRulesHero').onclick = (e)=>{ e.preventDefault(); $('#modalRules').classList.remove('hidden'); };
   if ($('#btnBackToHero')) $('#btnBackToHero').onclick = goHero;
@@ -2360,6 +2437,8 @@ async function init() {
   }
   // Accueil direct (sans compte)
   setTimeout(()=> showScreen('hero'), 200);
+  /* Une partie locale/IA a-t-elle été interrompue par un refresh ? */
+  setTimeout(offerResume, 400);
 
   // FLUIDITÉ : si l'utilisateur revient sur l'onglet, on re-sync sans refresh manuel
   document.addEventListener('visibilitychange', () => {
