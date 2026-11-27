@@ -805,3 +805,24 @@ d'écran). L'ancien code ne testait que `suspended` et ne signalait rien.
 **Rappels à vérifier côté appareil** : le bouton 🔊 (état `off` persistant en
 `localStorage`), le mode silencieux iOS (il coupe WebAudio), et le volume média
 du téléphone. Sur iOS, le son ne démarre qu'après **un** geste (un tap suffit).
+
+### v2026-11-27h — iOS : son perdu au retour d'une autre application
+
+**Symptôme rapporté** : sur iPhone, après être allé dans une autre app puis être
+revenu, plus aucun son.
+
+**Cause** : Safari iOS ne remet pas l'`AudioContext` à `running` au retour au
+premier plan ; il reste en `interrupted` et `resume()` n'a aucun effet (comportement
+connu de WebKit). Il faut **jeter le contexte** et en créer un neuf.
+
+**Correctif** :
+
+- `Snd.revive()` : ferme le contexte courant et remet `ctx = null` ;
+- sur `visibilitychange → visible` : `unlock()` puis, après 400 ms, si l'état
+  n'est pas `running`, `revive()` ;
+- `blockedWarned` remis à zéro pour que l'alerte puisse réapparaître après un retour ;
+- le prochain appui du joueur crée un contexte neuf, débloqué immédiatement
+  (c'est le geste qui autorise l'audio sur iOS).
+
+**Reste impossible à corriger en code** : le mode silencieux de l'iPhone coupe
+WebAudio, et l'audio ne démarre jamais avant un premier geste.

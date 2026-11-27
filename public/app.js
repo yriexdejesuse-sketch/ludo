@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-11-27g';
+const APP_VERSION = 'v2026-11-27h';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -147,9 +147,18 @@ const Snd = (() => {
       return true;
     } catch (e) { return false; }
   }
+  function revive() {
+    /* iOS/Safari : après un passage en arrière-plan, le contexte reste
+       « interrupted » et resume() ne le débloque plus. On le jette : le
+       prochain geste recréera un contexte propre, déjà débloqué. */
+    try { if (ctx && ctx.close) { const old = ctx; ctx = null; const p = old.close(); if (p && p.catch) p.catch(() => {}); } }
+    catch (e) { ctx = null; }
+    blockedWarned = false;
+  }
   return {
     unlock() { ac(); loadScream('sounds/tom-scream.mp3'); },
     state() { return ctx ? ctx.state : 'none'; },
+    revive,
     scream() { return playScream(); },
     roll() { for (let i = 0; i < 9; i++) noise(0.07, 0.15, 1400 + Math.random() * 1600, i * 0.08); },
     settle() { noise(0.07, 0.24, 950, 0); noise(0.08, 0.2, 700, 0.13); },
@@ -2241,7 +2250,17 @@ if(btnFs){
   document.addEventListener('touchstart', () => Snd.unlock(), { passive: true });
   document.addEventListener('keydown', () => Snd.unlock());
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') Snd.unlock();
+    if (document.visibilityState !== 'visible') return;
+    Snd.unlock();
+    /* Retour d'une autre app / écran verrouillé (surtout iOS) :
+       si le contexte ne revient pas « running », on le recrée après 400 ms.
+       Le prochain appui du joueur le débloque définitivement. */
+    setTimeout(() => {
+      try {
+        const st = Snd.state ? Snd.state() : 'none';
+        if (st !== 'running' && st !== 'none') Snd.revive();
+      } catch (e) {}
+    }, 400);
   });
 }
 
