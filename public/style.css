@@ -1,13 +1,16 @@
-/* LUD0 — Thème LudoAfrik — v2026-11-14 */
-@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap');
+/* SYRO GAMES — thème v2026-11-27c
+   Les polices sont chargées depuis index.html via <link preconnect> :
+   l'@import bloquait le premier affichage et ne pouvait pas être préchargé. */
 
 :root{
+  color-scheme: dark;
   --bg:#0f172a; --bg2:#1e293b; --card:#1e293b; --line:#334155;
   --text:#e2e8f0; --muted:#94a3b8; --accent:#e0a82e; --accent2:#3b82f6;
   --red:#e5484d; --green:#2eb67d; --yellow:#e0a82e; --blue:#3b82f6;
   --ok:#22c55e; --header-bg:rgba(15,23,42,0.85);
 }
 [data-theme="light"]{
+  color-scheme: light;
   --bg:#fdf6e3; --bg2:#ffffff; --card:#ffffff; --line:#e7d9b8;
   --text:#422c0e; --muted:#8a7552; --accent:#e0a82e; --accent2:#0ea5e9;
   --header-bg:rgba(253,246,227,0.9);
@@ -42,23 +45,11 @@ body::before{
 }
 .brand small{display:block; font-family:'Nunito',sans-serif; font-weight:600; font-size:.7rem; color:var(--muted); letter-spacing:0.04em; margin-top:-4px;}
 .header-actions{display:flex; align-items:center; gap:8px;}
-.syro-user{
-  display:flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px; border:1.5px solid var(--line);
-  background:var(--card); cursor:pointer; max-width:180px;
-}
-.syro-user .u-ava{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#e0a82e,#f59e0b);display:grid;place-items:center;font-size:.9rem;flex:none}
-.syro-user .u-txt{display:flex;flex-direction:column; line-height:1}
-.syro-user .u-txt b{font-size:.82rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:110px}
-.syro-user .u-txt small{font-size:.68rem; color:var(--muted); font-weight:700}
 .icon-btn{
   width:38px; height:38px; border-radius:999px; border:1.5px solid var(--line); background:var(--card);
   display:grid; place-items:center; cursor:pointer; font-size:1.1rem; color:var(--text); transition:.15s;
 }
 .icon-btn:hover{border-color:var(--accent); transform:translateY(-1px);}
-.lang-switch{
-  display:flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; border:1.5px solid var(--line);
-  background:var(--card); font-weight:700; font-size:.85rem; cursor:pointer;
-}
 
 /* ===== HERO LudoAfrik ===== */
 .hero{
@@ -144,12 +135,6 @@ input:focus{outline:none;border-color:var(--accent); box-shadow:0 0 0 3px rgba(2
 .hint{color:var(--muted);font-size:.86rem}
 .hint a, .card .hint a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .hint a:hover { color: #f59e0b; }
-.auth-tabs{ display:grid; grid-template-columns:1fr 1fr; gap:8px; background:var(--bg2); padding:5px; border-radius:14px; border:1.5px solid var(--line); }
-.auth-tab{ appearance:none; border:none; background:transparent; color:var(--muted); padding:10px 8px; border-radius:10px; font-family:'Baloo 2',sans-serif; font-weight:800; font-size:.9rem; cursor:pointer; transition:.15s; }
-.auth-tab.active{ background:var(--card); color:var(--text); border:1.5px solid var(--line); box-shadow:0 4px 12px rgba(0,0,0,.08); }
-.auth-tab:not(.active):hover{ color:var(--text); }
-#authForm input{ text-align:left; padding-left:14px; }
-#authForm .cta-primary{ font-size:1rem; }
 
 /* ---------- menu ---------- */
 .menu-cards{display:grid;gap:14px;max-width:480px;margin:0 auto}
@@ -220,7 +205,8 @@ input:focus{outline:none;border-color:var(--accent); box-shadow:0 0 0 3px rgba(2
 .pcard .medal{font-size:1.15rem}
 .color-badge{position:fixed;left:10px;bottom:10px;z-index:25;display:flex;align-items:center;gap:7px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.82rem;font-weight:700;color:var(--text);pointer-events:none; box-shadow:0 4px 16px rgba(0,0,0,0.08);}
 .color-badge .chip{width:14px;height:14px;border-radius:50%;flex:none;border:2px solid rgba(255,255,255,.55)}
-.pcard-note{display:block;color:#b45309;font-size:.74rem;margin-top:2px;line-height:1.3;word-break:break-word}
+.pcard-note{display:block;color:#fbbf24;font-size:.74rem;margin-top:2px;line-height:1.3;word-break:break-word}
+[data-theme="light"] .pcard-note{color:#92400e}
 .lobby-players{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px;text-align:left}
 .mini-sws{display:flex;gap:4px;flex:none}
 .mini-sw{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0}
@@ -348,9 +334,11 @@ input:focus{outline:none;border-color:var(--accent); box-shadow:0 0 0 3px rgba(2
 .ranking{padding-left:26px;font-size:1.15rem;line-height:2}
 
 /* ===== SYRO v2026-11-20 — boutique / classement / fluidité / polish ===== */
-.online-bar{position:sticky; top:61px; z-index:39; display:flex; align-items:center; gap:8px; justify-content:center; padding:6px 12px; font-size:.78rem; font-weight:700; background:rgba(34,197,94,.12); border:1px solid rgba(34,197,94,.25); border-radius:999px; margin:0 auto 10px; max-width:420px; color:#15803d;}
+.online-bar{position:sticky; top:61px; z-index:39; display:flex; align-items:center; gap:8px; justify-content:center; padding:6px 12px; font-size:.78rem; font-weight:700; background:rgba(34,197,94,.12); border:1px solid rgba(34,197,94,.25); border-radius:999px; margin:0 auto 10px; max-width:420px; color:#4ade80;}
+[data-theme="light"] .online-bar{color:#15803d}
 .online-bar.hidden{display:none !important}
-.online-bar.offline{background:rgba(239,68,68,.10); border-color:rgba(239,68,68,.25); color:#b91c1c}
+.online-bar.offline{background:rgba(239,68,68,.10); border-color:rgba(239,68,68,.25); color:#fca5a5}
+[data-theme="light"] .online-bar.offline{color:#b91c1c}
 .online-bar .dot{width:8px; height:8px; border-radius:50%; background:#22c55e; animation:onlinePulse 1.2s infinite}
 .online-bar.offline .dot{background:#ef4444; animation:none}
 @keyframes onlinePulse{0%,100%{opacity:1; transform:scale(1)}50%{opacity:.6; transform:scale(1.2)}}
@@ -381,15 +369,6 @@ input:focus{outline:none;border-color:var(--accent); box-shadow:0 0 0 3px rgba(2
 .shop-card .sc-actions button{flex:1; padding:7px 8px; border-radius:10px; border:1.5px solid var(--line); background:var(--bg2); font-weight:800; cursor:pointer; font-size:.8rem}
 .shop-card .sc-actions button.buy{background:var(--accent); color:#422c0e; border-color:var(--accent)}
 .shop-card .sc-actions button.equip{background:#22c55e; color:#fff; border-color:#22c55e}
-.leaderboard-list{display:grid; gap:8px; margin:12px 0}
-.lb-row{display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--bg2); border:1.5px solid var(--line); border-radius:12px}
-.lb-row.me{border-color:var(--accent); background:rgba(224,168,46,.12)}
-.lb-rank{width:28px; height:28px; display:grid; place-items:center; font-weight:800; background:var(--card); border-radius:50%; border:1.5px solid var(--line); font-size:.85rem}
-.lb-row.top1 .lb-rank{background:linear-gradient(135deg,#ffd700,#ffb700); color:#422c0e; border-color:#e0a82e}
-.lb-info{flex:1}
-.lb-info b{display:block; font-size:.92rem}
-.lb-info small{color:var(--muted)}
-.lb-xp{font-weight:800; color:var(--accent)}
 .hero-extra{display:flex; gap:8px; justify-content:center; margin-top:12px; flex-wrap:wrap}
 .hero-features{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px}
 .hero-features .feat{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:10px; text-align:center}
@@ -442,15 +421,9 @@ input:focus{outline:none;border-color:var(--accent); box-shadow:0 0 0 3px rgba(2
 .dash-ava{width:56px; height:56px; border-radius:50%; display:grid; place-items:center; font-size:1.8rem; background:linear-gradient(135deg,#e0a82e,#f59e0b); flex:none}
 .dash-welcome{flex:1}
 .dash-welcome h1{margin:0; font-family:'Baloo 2',sans-serif; font-size:1.25rem}
-.dash-stats{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px}
-.dstat{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:10px; text-align:center}
-.dstat b{display:block; font-size:1.1rem; font-family:'Baloo 2',sans-serif}
-.dstat small{color:var(--muted); font-size:.75rem}
-.xp-bar{height:8px; background:var(--bg2); border:1.5px solid var(--line); border-radius:999px; overflow:hidden; margin:6px 0 4px}
-.xp-fill{height:100%; background:linear-gradient(90deg,#e0a82e,#f59e0b); transition:width .4s}
 .dash-actions{display:grid; gap:12px}
 .dash-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
-@media(max-width:480px){ .dash-stats{grid-template-columns:1fr 1fr} .dash-grid{grid-template-columns:1fr 1fr} }
+@media(max-width:480px){ .dash-grid{grid-template-columns:1fr 1fr} }
 .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); border:0}
 
 /* footer */
@@ -467,8 +440,6 @@ input:focus{outline:none;border-color:var(--accent); box-shadow:0 0 0 3px rgba(2
   .ludo-header{padding:8px 12px; gap:6px}
   .ludo-header .header-actions{gap:6px}
   .ludo-header .icon-btn{width:34px; height:34px; font-size:.95rem}
-  .syro-user{padding:5px 8px; max-width:140px}
-  .syro-user .u-txt b{max-width:80px; font-size:.78rem}
   .brand{font-size:1.15rem;}
   .hero h1{font-size:1.55rem;}
   .hero{padding:22px 16px; border-radius:20px;}

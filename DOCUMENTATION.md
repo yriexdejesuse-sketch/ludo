@@ -723,3 +723,14 @@ qui est en fait un choix assumé.
 3. **`stackOffsets`** : renvoie 4 positions max ; 5 pions sur la même case ⇒ `undefined[0]` (rendu gelé).
 4. **PNG lourd** : `public/img/foot-players.png` = 2,8 Mo (à passer en WebP).
 5. **Anciennes salles** (avant `uid`) : inaccessibles sous les nouvelles règles — normal.
+
+### v2026-11-27c — passe esthétique (polices, CSS mort, contrastes)
+
+| Changement | Détail |
+|---|---|
+| **Polices** | `@import` retiré de `style.css` ; chargement via `<link rel="preconnect">` ×2 + `<link rel="stylesheet">` dans `index.html`. L'`@import` bloquait le premier affichage et n'était pas préchargeable. |
+| **Purge CSS** | 551 → 500 lignes : suppression de `.syro-user`, `.lang-switch`, `.auth-tabs/.auth-tab/#authForm`, `.leaderboard-list/.lb-*`, `.dash-stats/.dstat/.xp-*` (écrans compte/XP supprimés en v2026-11-24). `.dash*` conservés (l'écran existe encore, masqué). |
+| **Contrastes** | `.pcard-note` #b45309 (3,3:1) → #fbbf24 (~7:1) + variante claire #92400e ; `.online-bar` #15803d → #4ade80 + variante claire. |
+| **`color-scheme`** | `:root { color-scheme: dark }` et `[data-theme="light"] { color-scheme: light }` : ascenseurs et champs natifs assortis au thème. |
+
+Non traité volontairement (décisions à prendre, voir dette) : plateau beige codé en dur en thème sombre (`#board{background:#f4f1ea}`), 6 animations infinies simultanées, pastilles de couleur de 16 px dans le lobby, `top:61px` magique de la barre « en ligne », `#diceHint` dans le conteneur flex des dés (il s'affiche à côté au lieu d'au-dessus).
