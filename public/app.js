@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-11-27d';
+const APP_VERSION = 'v2026-11-27e';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -640,6 +640,9 @@ function renderDice() {
 function renderHint() {
   const h = $('#diceHint');
   if (!G || G.over || !started || rollAnim) { h.classList.add('hide'); return; }
+  /* L'indice ne sert qu'au tout début (premier lancer) : ensuite le bandeau
+     de tour suffit, et on gagne une ligne d'espace sur mobile. */
+  if (G.rev > 1) { h.classList.add('hide'); return; }
   h.classList.remove('hide');
   const cur = Ludo.currentColor(G);
   const mine = canAct();
@@ -1314,6 +1317,8 @@ function showScreen(name) {
   else stopWatch();
   renderMyColor();
   updateSimPauseUI();
+  /* Header allégé pendant la partie : on récupère ~20 px de hauteur sur mobile */
+  document.body.classList.toggle('in-game', name === 'game');
   // scroll top + online bar
   window.scrollTo({top:0, behavior:'smooth'});
   if(name!=='game' && name!=='lobby') updateOnlineBar(true);

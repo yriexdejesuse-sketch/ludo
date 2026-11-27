@@ -746,3 +746,13 @@ Non traité volontairement (décisions à prendre, voir dette) : plateau beige c
 3. `.log-wrap` devient un `<details id="logWrap">` avec `<summary>Chronique</summary>` : fermé sur mobile (`window.innerWidth <= 900`), ouvert sur desktop. La chronique dupliquait les notes déjà affichées dans la carte du joueur (`.pcard-note`) et les toasts.
 
 **À vérifier sur téléphone** : le tour + chrono restent visibles au-dessus du plateau ; le tiroir « Chronique ▾ » s'ouvre au tap ; les boutons Plein écran / Règles / Quitter sont sous le plateau.
+
+### v2026-11-27e — allègement de l'écran de jeu (mobile)
+
+Trois éléments retirés ou compactés au-dessus/autour du plateau :
+
+1. **Header** : `body.in-game` réduit le header (padding 5 px, logo 30 px, sous-titre masqué, boutons 32 px) et décale `.online-bar` à `top:44px` — gain ≈ 20 px de hauteur utile.
+2. **Indice** : `#diceHint` ne s'affiche plus que si `G.rev <= 1` (avant le tout premier lancer). Ensuite le bandeau de tour porte l'information ; l'indice du bandeau (`renderChrome`) rappelle « Clique sur les dés » / « Choisis un dé ».
+3. **Joueurs** : sous 760 px, `.players` passe en grille 2 colonnes, `.pcard` compact, la ligne « x/4 à la maison » est masquée (les pastilles `.pip` de 9 px la remplacent visuellement). Le **médaille de classement reste visible** (résultat de partie).
+
+Ordre mobile final : header compact → bandeau (tour + chrono) → **plateau** → joueurs compacts → boutons → chronique repliée.

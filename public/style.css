@@ -51,6 +51,13 @@ body::before{
 }
 .icon-btn:hover{border-color:var(--accent); transform:translateY(-1px);}
 
+/* Header allégé pendant la partie (body.in-game) : gain d'espace vertical sur mobile */
+body.in-game .ludo-header{padding:5px 12px; margin-bottom:8px}
+body.in-game .brand small{display:none}
+body.in-game .brand-logo{width:30px; height:30px; border-radius:9px; font-size:1.15rem}
+body.in-game .ludo-header .icon-btn{width:32px; height:32px; font-size:.95rem}
+body.in-game .online-bar{top:44px}
+
 /* ===== HERO LudoAfrik ===== */
 .hero{
   background:linear-gradient(180deg, rgba(224,168,46,0.10) 0%, transparent 100%), var(--card);
@@ -452,7 +459,15 @@ input:focus{outline:none;border-color:var(--accent); box-shadow:0 0 0 3px rgba(2
 
 @media (max-width:760px){
   .game-layout{display:block}
-  .panel{margin-top:18px}
+  .panel{margin-top:14px}
+  /* joueurs en 2 colonnes compactes : la pastille de pions remplace le détail texte */
+  .players{display:grid; grid-template-columns:1fr 1fr; gap:6px}
+  .pcard{padding:7px 9px; gap:7px; border-radius:11px}
+  .pcard .who b{font-size:.8rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .pcard .who small{display:none}
+  .pcard-note{font-size:.68rem; line-height:1.2}
+  .pips{gap:2px; flex-wrap:wrap; max-width:46px}
+  .pip{width:9px; height:9px; border-width:1.5px}
   .ludo-header{padding:8px 12px; gap:6px}
   .ludo-header .header-actions{gap:6px}
   .ludo-header .icon-btn{width:34px; height:34px; font-size:.95rem}
