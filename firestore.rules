@@ -1,35 +1,15 @@
-/* ============================================================
-   SYRO GAMES — règles Firestore (à publier dans la console Firebase)
-   ------------------------------------------------------------
-   Modèle de données : rooms/{CODE} = {
-     state, seats: [ { tokenHash, uid } | null, ... ], names: [...],
-     max, started, createdAt, updatedAt
-   }
-
-   Principe :
-   - toute écriture exige une session Firebase (auth anonyme) ;
-   - créer une salle = réserver le siège 0 à son uid ;
-   - rejoindre une salle = prendre un siège libre avec son uid ;
-   - modifier une salle = être déjà membre de cette salle ;
-   - supprimer une salle = être membre.
-   Ce n'est PAS une protection anti-triche complète (le client calcule les
-   coups) : c'est la protection contre les inconnus, l'écrasement et le vol
-   de siège. Pour l'autorité totale, il faut un serveur (Socket.IO).
-   ============================================================ */
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     match /rooms/{code} {
 
-      /* --- helpers --- */
-
+      // Toute operation exige une session Firebase (auth anonyme).
       function authed() {
         return request.auth != null;
       }
 
-      // l'appelant occupe-t-il un des sièges de la salle ?
+      // L'appelant occupe-t-il un siege de la salle ?
       function isMember() {
         return authed()
           && resource.data.seats is list
@@ -43,7 +23,7 @@ service cloud.firestore {
           );
       }
 
-      // l'appelant vient-il de s'asseoir sur un siège qui était libre ?
+      // L'appelant s'assied-il sur un siege (le sien) ?
       function tookAFreeSeat() {
         return authed()
           && request.resource.data.seats is list
@@ -57,7 +37,7 @@ service cloud.firestore {
           );
       }
 
-      // une place est-elle encore libre dans la salle actuelle ?
+      // Reste-t-il une place libre ?
       function freeSeat() {
         return resource.data.seats is list
           && resource.data.seats.size() >= 2
@@ -69,6 +49,7 @@ service cloud.firestore {
           );
       }
 
+      // Forme minimale d'une salle (anti-document geant / anti-poubelle).
       function saneRoom() {
         return request.resource.data.max is int
           && request.resource.data.max >= 2
@@ -80,17 +61,17 @@ service cloud.firestore {
           && request.resource.data.state.log.size() <= 40;
       }
 
-      /* --- opérations --- */
-
-      // lecture : tout joueur connecté (y compris un spectateur qui a le code)
+      // Lecture : tout joueur connecte (un spectateur qui a le code peut regarder).
       allow read: if authed();
 
-      // création : on réserve le siège 0 à son propre uid
+      // Creation : on reserve le siege 0 a son propre uid.
       allow create: if authed()
         && saneRoom()
         && tookAFreeSeat();
 
-      // mise à jour : membre qui joue, ou nouveau joueur qui prend un siège libre
+      // Mise a jour :
+      //  - un membre qui joue (champs de jeu uniquement) ;
+      //  - ou un nouveau joueur qui s'assied sur une place libre (sieges/noms seulement).
       allow update: if authed()
         && saneRoom()
         && (
@@ -101,11 +82,11 @@ service cloud.firestore {
                  .affectedKeys().hasOnly(['seats', 'names', 'updatedAt']))
            );
 
-      // suppression : uniquement un membre
+      // Suppression : uniquement un membre.
       allow delete: if isMember();
     }
 
-    // rien d'autre n'est accessible
+    // Rien d'autre n'est accessible.
     match /{document=**} {
       allow read, write: if false;
     }
