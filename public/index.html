@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="Ludo multijoueur gratuit, sans compte. Un code, un lien, et vous jouez.">
 <meta name="theme-color" content="#e0a82e">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%8E%B2</text></svg>">
-<link rel="stylesheet" href="style.css?v=2026-11-27c">
+<link rel="stylesheet" href="style.css?v=2026-11-27d">
 </head>
 <body>
 <div id="app">
@@ -247,26 +247,14 @@
 
   <!-- ================= PARTIE ================= -->
   <section id="screen-game" class="screen hidden">
+    <!-- Bandeau d'état : toujours visible, juste au-dessus du plateau -->
+    <div class="game-status">
+      <div id="diceHint">👆 Clique pour lancer</div>
+      <div id="turnBanner" class="turn-banner">—</div>
+      <div id="turnTimer" class="turn-timer hidden">⏳ 15s</div>
+    </div>
+
     <div class="game-layout">
-      <aside class="panel">
-        <div id="diceHint">👆 Clique pour lancer</div>
-        <div id="turnBanner" class="turn-banner">—</div>
-        <div id="turnTimer" class="turn-timer hidden">⏳ 15s</div>
-        <div id="simControls" class="hidden" style="display:flex;gap:8px;margin:6px 0">
-          <button id="simPauseBtn" class="big-btn small" style="flex:1">⏸️ Pause</button>
-        </div>
-        <div id="players" class="players"></div>
-        <div class="log-wrap">
-          <h3>Chronique</h3>
-          <div id="log" class="log"></div>
-        </div>
-        <button id="finishBtn" class="big-btn warn hidden">🏁 Terminer la partie</button>
-        <div class="mini-actions">
-          <button class="big-btn ghost small" id="btnFs" title="Agrandir le plateau">⛶ Plein écran</button>
-          <button class="big-btn ghost small" id="btnRules3">📜 Règles</button>
-          <button class="big-btn ghost small" id="btnLeave">✕ Quitter</button>
-        </div>
-      </aside>
       <div class="board-wrap" id="boardWrap">
         <svg id="board" viewBox="0 0 600 600" aria-label="Plateau de Ludo"></svg>
         <div id="diceOverlay">
@@ -276,6 +264,24 @@
         <div id="miniChoice" class="mini-choice hidden"></div>
         <div id="simPauseOverlay" class="hidden" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.78);border-radius:18px;font-size:1.45rem;font-weight:800;z-index:7;pointer-events:none;backdrop-filter:blur(2px)">⏸️ En pause</div>
       </div>
+
+      <aside class="panel">
+        <div id="simControls" class="hidden" style="display:flex;gap:8px;margin:6px 0">
+          <button id="simPauseBtn" class="big-btn small" style="flex:1">⏸️ Pause</button>
+        </div>
+        <div id="players" class="players"></div>
+        <!-- Chronique repliable : fermée par défaut sur mobile (elle duplique les notes de pion) -->
+        <details class="log-wrap" id="logWrap">
+          <summary>Chronique</summary>
+          <div id="log" class="log"></div>
+        </details>
+        <button id="finishBtn" class="big-btn warn hidden">🏁 Terminer la partie</button>
+        <div class="mini-actions">
+          <button class="big-btn ghost small" id="btnFs" title="Agrandir le plateau">⛶ Plein écran</button>
+          <button class="big-btn ghost small" id="btnRules3">📜 Règles</button>
+          <button class="big-btn ghost small" id="btnLeave">✕ Quitter</button>
+        </div>
+      </aside>
     </div>
   </section>
 
@@ -336,10 +342,10 @@ try{ const _sm=localStorage.getItem('syro_sound'); if(_sm==='off') document.docu
 const _sb=document.getElementById('btnSound'); if(_sb) _sb.textContent=(document.documentElement.dataset.sound==='off'?'🔇':'🔊');
 // Navigation gérée par app.js (showScreen) — pas de handler inline ici
 </script>
-<script src="engine.js?v=2026-11-27c"></script>
-<script src="backends.js?v=2026-11-27c"></script>
-<script src="firebase-config.js?v=2026-11-27c"></script>
-<script src="syro-store.js?v=2026-11-27c"></script>
-<script src="app.js?v=2026-11-27c"></script>
+<script src="engine.js?v=2026-11-27d"></script>
+<script src="backends.js?v=2026-11-27d"></script>
+<script src="firebase-config.js?v=2026-11-27d"></script>
+<script src="syro-store.js?v=2026-11-27d"></script>
+<script src="app.js?v=2026-11-27d"></script>
 </body>
 </html>

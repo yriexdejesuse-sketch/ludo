@@ -734,3 +734,15 @@ qui est en fait un choix assumé.
 | **`color-scheme`** | `:root { color-scheme: dark }` et `[data-theme="light"] { color-scheme: light }` : ascenseurs et champs natifs assortis au thème. |
 
 Non traité volontairement (décisions à prendre, voir dette) : plateau beige codé en dur en thème sombre (`#board{background:#f4f1ea}`), 6 animations infinies simultanées, pastilles de couleur de 16 px dans le lobby, `top:61px` magique de la barre « en ligne », `#diceHint` dans le conteneur flex des dés (il s'affiche à côté au lieu d'au-dessus).
+
+### v2026-11-27d — disposition de l'écran de jeu (mobile)
+
+**Problème constaté** : dans `#screen-game`, l'`<aside class="panel">` (indice, tour, chrono, joueurs, chronique 210 px, boutons) était **avant** `.board-wrap` dans le DOM. En desktop, le flex le plaçait à gauche (acceptable) ; en mobile, `.game-layout{display:block}` respectait cet ordre → **le plateau arrivait après ~500 px de panneau**.
+
+**Correction** :
+
+1. Nouveau bloc `.game-status` (`#diceHint` + `#turnBanner` + `#turnTimer`) placé **au-dessus** de tout : on voit toujours à qui c'est le tour et le chrono, sans faire défiler.
+2. Ordre du DOM inversé : `status → .board-wrap → .panel`. Le plateau est donc **le premier élément** sur mobile, et à gauche sur desktop.
+3. `.log-wrap` devient un `<details id="logWrap">` avec `<summary>Chronique</summary>` : fermé sur mobile (`window.innerWidth <= 900`), ouvert sur desktop. La chronique dupliquait les notes déjà affichées dans la carte du joueur (`.pcard-note`) et les toasts.
+
+**À vérifier sur téléphone** : le tour + chrono restent visibles au-dessus du plateau ; le tiroir « Chronique ▾ » s'ouvre au tap ; les boutons Plein écran / Règles / Quitter sont sous le plateau.

@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-11-27c';
+const APP_VERSION = 'v2026-11-27d';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -2196,6 +2196,12 @@ async function init() {
   document.title = 'SYRO GAMES — Ludo à 2 ou 4 joueurs (' + APP_VERSION + ')';
   buildBoard();
   bind();
+  /* Chronique : ouverte sur grand écran, repliée sur mobile
+     (elle duplique les notes affichées dans la case du joueur). */
+  try {
+    const lw = document.getElementById('logWrap');
+    if (lw) lw.open = window.innerWidth > 900;
+  } catch (e) {}
   // init boutique (sans compte)
   if(window.SyroAuth) { SyroAuth.init(); setTimeout(()=>{ try{ applySkinsToBoard(); }catch(e){} }, 400); }
   /* backend de partie en ligne : Firebase si configuré, sinon le serveur (Arena) */
