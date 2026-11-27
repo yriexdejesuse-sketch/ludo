@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-11-27h';
+const APP_VERSION = 'v2026-11-27i';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -1906,8 +1906,8 @@ async function onlineAuthGuard() {
   if (!Backend || Backend.name !== 'fire' || !Backend.getAuthUid) return true;
   const uid = await Backend.getAuthUid();
   if (uid) return true;
-  toast('Connexion au service de jeu impossible — réessaie dans un instant.');
-  console.warn('[SYRO] Pas de session Firebase anonyme : active « Anonyme » dans Authentication → Sign-in method, puis recharge la page.');
+  toast('Connexion au jeu impossible — désactive la navigation privée ou autorise le stockage.');
+  console.warn('[SYRO] Pas de session Firebase anonyme : active « Anonyme » dans Authentication → Sign-in method, et vérifie que le stockage du site n\'est pas bloqué (navigation privée / mode strict iOS).');
   return false;
 }
 async function createOnline() {
@@ -1916,7 +1916,7 @@ async function createOnline() {
   const resp = await Backend.createRoom(setupColors.c1, nameEl ? nameEl.value : '', onlineCount);
   if (resp.error) { alert(resp.error); return; }
   room = { code: resp.code, token: resp.token };
-  localStorage.setItem('ludo_t_' + room.code, room.token);
+  try { localStorage.setItem('ludo_t_' + room.code, room.token); sessionStorage.setItem('ludo_s_' + room.code, room.token); } catch (e) {}
   try { history.replaceState(null, '', '?room=' + room.code); } catch (e) {}
   $('#lobbyCode').textContent = room.code;
   $('#lobbyLink').value = roomLink();
@@ -1928,12 +1928,20 @@ async function joinOnline(code, allowSpectate) {
   code = (code || '').trim().toUpperCase();
   if (!code) { showJoinError('Entre un code.'); return; }
   if (!(await onlineAuthGuard())) return;
-  /* déjà un token enregistré pour cette partie ? */
-  const saved = localStorage.getItem('ludo_t_' + code);
+  /* déjà un jeton enregistré pour cette partie ? */
+  const saved = localStorage.getItem('ludo_t_' + code) || sessionStorage.getItem('ludo_s_' + code);
+  let savedSeatLost = false;
   if (saved) {
-    const r = await Backend.getState(code, saved);
+    /* Rechargement : on retente une fois avant de conclure (iOS coupe parfois
+       la 1re requête après un retour d'arrière-plan). */
+    let r = await Backend.getState(code, saved);
+    if (!r || r.error) {
+      await new Promise(res => setTimeout(res, 700));
+      r = await Backend.getState(code, saved);
+    }
     if (r && !r.error && r.you) {
       room = { code, token: saved };
+      try { localStorage.setItem('ludo_t_' + code, saved); sessionStorage.setItem('ludo_s_' + code, saved); } catch (e) {}
       overShown = false;
       applyServer(r, false);
       showScreen(r.started ? 'game' : 'lobby');
@@ -1944,12 +1952,20 @@ async function joinOnline(code, allowSpectate) {
       }
       return;
     }
-    localStorage.removeItem('ludo_t_' + code);
+    /* On ne supprime le jeton QUE si le serveur a répondu (pas sur une panne réseau). */
+    if (r && !r.error && !r.you) {
+      savedSeatLost = true;
+      try { localStorage.removeItem('ludo_t_' + code); sessionStorage.removeItem('ludo_s_' + code); } catch (e) {}
+    }
   }
   const joinNameEl = document.querySelector('#joinName');
   const resp = await Backend.joinRoom(code, joinNameEl ? joinNameEl.value : '');
   if (resp && resp.error === 'full') {
     const msg = resp.max ? 'Cette partie est complète ('+resp.max+' joueurs max).' : 'Cette partie a déjà 2 joueurs.';
+    if (savedSeatLost) {
+      showJoinError('Ton siège a été perdu (navigation privée ou stockage bloqué). Demande à l\'hôte de relancer une partie.');
+      return;
+    }
     if (!allowSpectate) { showJoinError(msg); return; }
     const r = await Backend.getState(code, null);
     if (r && !r.error) {
@@ -1963,7 +1979,7 @@ async function joinOnline(code, allowSpectate) {
   }
   if (!resp || resp.error) { showJoinError((resp && resp.error) || 'Erreur réseau.'); return; }
   room = { code: resp.code, token: resp.token };
-  localStorage.setItem('ludo_t_' + room.code, room.token);
+  try { localStorage.setItem('ludo_t_' + room.code, room.token); sessionStorage.setItem('ludo_s_' + room.code, room.token); } catch (e) {}
   try { history.replaceState(null, '', '?room=' + room.code); } catch (e) {}
   overShown = false;
   applyServer(resp, false);
@@ -2336,6 +2352,10 @@ async function init() {
     mode = 'online'; hotseat = false;
     const jc = $('#joinCode'); if (jc) jc.value = rc;
     await joinOnline(rc, true);
+    /* Échec de reprise : on explique au lieu de laisser l'écran muet */
+    if (!room.code) {
+      try { toast('Impossible de reprendre la partie — rouvre le lien de ton ami.'); } catch (e) {}
+    }
     return;
   }
   // Accueil direct (sans compte)

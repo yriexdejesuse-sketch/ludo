@@ -826,3 +826,30 @@ connu de WebKit). Il faut **jeter le contexte** et en créer un neuf.
 
 **Reste impossible à corriger en code** : le mode silencieux de l'iPhone coupe
 WebAudio, et l'audio ne démarre jamais avant un premier geste.
+
+### v2026-11-27i — rechargement : la partie « quittait »
+
+**Symptôme** : rafraîchir la page en pleine partie en ligne renvoyait à l'accueil.
+
+**Cause** (`joinOnline`) : au rechargement, `Backend.getState(code, saved)` est
+appelé **une fois**. Si cette requête échoue (iOS coupe fréquemment la première
+requête après un retour d'arrière-plan), le code faisait
+`localStorage.removeItem('ludo_t_' + code)` → le jeton de siège était perdu →
+`joinRoom` répondait `full` (le siège était toujours occupé, par soi-même) →
+mode observation, ou retour à l'accueil.
+
+**Correctifs** :
+
+1. **2ᵉ tentative** (700 ms) avant de conclure à un échec.
+2. Le jeton n'est supprimé **que** si le serveur répond sans erreur **et** sans
+   `you` (jeton réellement invalide). Une panne réseau ne détruit plus le siège.
+3. **Miroir `sessionStorage`** (`ludo_s_CODE`) : le siège survit à un
+   rechargement même si `localStorage` a été vidé partiellement.
+4. Si le siège est réellement perdu : message explicite (« Ton siège a été perdu
+   (navigation privée ou stockage bloqué) ») au lieu d'un écran muet.
+5. Si `?room=` est présent mais la reprise échoue : toast d'explication au lieu
+   de retomber sur l'accueil sans rien dire.
+6. `onlineAuthGuard` mentionne la navigation privée / stockage bloqué.
+
+**Limite assumée** : un rechargement ne restaure **pas** une partie locale ou
+contre l'IA (aucune sauvegarde d'état) — seul le mode en ligne est repris.
