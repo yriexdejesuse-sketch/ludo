@@ -782,3 +782,26 @@ son ne joue pas » (en réalité : ça ne jouait que sur 2 packs sur 7).
    `#f4f1ea` en clair) — fini le beige qui brûle les yeux en mode nuit.
 6. **Thème clair** : `.error` passe en `#b91c1c` et la pastille de couleur
    des cartes joueur reçoit un liseré (elle était invisible sur fond blanc).
+
+### v2026-11-27g — fiabilité audio générale
+
+**Contexte** : le son manquait « parfois » sur tous les effets (dés, pas, capture),
+pas seulement la capture. Cause = `AudioContext` en état `suspended` (Chrome,
+après passage en arrière-plan) ou `interrupted` (iOS/Safari, après verrouillage
+d'écran). L'ancien code ne testait que `suspended` et ne signalait rien.
+
+**Changements** :
+
+1. `ac()` demande la reprise pour **tout** état ≠ `running` (couvre `interrupted`),
+   avec `catch` sur la promesse (plus de rejet silencieux).
+2. Si le contexte reste bloqué 500 ms, on pose `data-audio-blocked` et on affiche
+   **un** message : « 🔇 Son bloqué par le navigateur — appuie sur l'écran ».
+3. Réactiver le son avec 🔊 joue un **blip de confirmation** (on entend tout de suite
+   si ça marche).
+4. Diagnostic : `__SYRO_AUDIO__()` dans la console renvoie
+   `{ state, muted, pack, blocked }`.
+5. `Snd.state()` exposé pour les tests.
+
+**Rappels à vérifier côté appareil** : le bouton 🔊 (état `off` persistant en
+`localStorage`), le mode silencieux iOS (il coupe WebAudio), et le volume média
+du téléphone. Sur iOS, le son ne démarre qu'après **un** geste (un tap suffit).

@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-11-27f';
+const APP_VERSION = 'v2026-11-27g';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -68,11 +68,26 @@ const busy = () => animating || rollAnim;
    SONS (Web Audio — synthétisés, aucun fichier externe)
    ============================================================ */
 const Snd = (() => {
-  let ctx = null;
+  let ctx = null, blockedWarned = false;
   function ac() {
     try {
       if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-      if (ctx.state === 'suspended') ctx.resume();
+      if (ctx.state !== 'running') {
+        /* 'suspended' (Chrome) ou 'interrupted' (iOS) : on demande la reprise…
+           elle n'aboutit que dans un geste utilisateur. */
+        try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+        if (!blockedWarned) {
+          blockedWarned = true;
+          setTimeout(() => {
+            if (ctx && ctx.state !== 'running') {
+              document.documentElement.dataset.audioBlocked = '1';
+              try { toast('🔇 Son bloqué par le navigateur — appuie sur l\'écran'); } catch (e) {}
+            }
+          }, 500);
+        }
+      } else if (document.documentElement.dataset.audioBlocked) {
+        delete document.documentElement.dataset.audioBlocked;
+      }
       return ctx;
     } catch (e) { return null; }
   }
@@ -134,6 +149,7 @@ const Snd = (() => {
   }
   return {
     unlock() { ac(); loadScream('sounds/tom-scream.mp3'); },
+    state() { return ctx ? ctx.state : 'none'; },
     scream() { return playScream(); },
     roll() { for (let i = 0; i < 9; i++) noise(0.07, 0.15, 1400 + Math.random() * 1600, i * 0.08); },
     settle() { noise(0.07, 0.24, 950, 0); noise(0.08, 0.2, 700, 0.13); },
@@ -2142,7 +2158,7 @@ if(btnFs){
   renderClubPick();
   const btnSound = document.getElementById('btnSound'); if(btnSound) btnSound.onclick=()=>{
     const isOff=document.documentElement.dataset.sound==='off';
-    if(isOff){ delete document.documentElement.dataset.sound; localStorage.setItem('syro_sound','on'); btnSound.textContent='🔊'; toast('Son activé'); }
+    if(isOff){ delete document.documentElement.dataset.sound; localStorage.setItem('syro_sound','on'); btnSound.textContent='🔊'; toast('Son activé'); Snd.unlock(); Snd.click(); }
     else { document.documentElement.dataset.sound='off'; localStorage.setItem('syro_sound','off'); btnSound.textContent='🔇'; toast('Son coupé'); }
   };
   // Online ping tracker
@@ -2268,6 +2284,13 @@ async function init() {
       }
       return { db: fsMod.getFirestore(app), api: fsMod, uid };
     }
+  });
+  /* Diagnostic audio : taper  __SYRO_AUDIO__()  dans la console du navigateur */
+  window.__SYRO_AUDIO__ = () => ({
+    state: (Snd && Snd.state) ? Snd.state() : 'n/a',
+    muted: document.documentElement.dataset.sound === 'off',
+    pack: (window.SyroAuth && SyroAuth.getEq ? (SyroAuth.getEq() || {}).sound : null) || 'sound_pop',
+    blocked: document.documentElement.dataset.audioBlocked === '1'
   });
   window.__LUDO_TEST__ = () => ({
     mode, phase: G && G.phase, turn: G && G.turn, over: G && G.over,
