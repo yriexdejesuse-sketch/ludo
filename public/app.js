@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-11-27e';
+const APP_VERSION = 'v2026-11-27f';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -110,8 +110,31 @@ const Snd = (() => {
       src.start(t0);
     } catch (e) {}
   }
+  /* Cri Tom : décodé en mémoire pour être jouable même quand la capture
+     arrive sans geste du joueur (coups de l'adversaire). */
+  let screamBuf = null, screamTried = false;
+  function loadScream(url) {
+    if (screamBuf || screamTried) return;
+    screamTried = true;
+    const c = ac(); if (!c) return;
+    try {
+      fetch(url).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b))
+        .then(buf => { screamBuf = buf; })
+        .catch(() => { screamTried = false; });
+    } catch (e) {}
+  }
+  function playScream() {
+    const c = ac(); if (!c || !screamBuf) return false;
+    try {
+      const s = c.createBufferSource(); s.buffer = screamBuf;
+      const g = c.createGain(); g.gain.value = 0.9;
+      s.connect(g); g.connect(c.destination); s.start(0);
+      return true;
+    } catch (e) { return false; }
+  }
   return {
-    unlock() { ac(); },
+    unlock() { ac(); loadScream('sounds/tom-scream.mp3'); },
+    scream() { return playScream(); },
     roll() { for (let i = 0; i < 9; i++) noise(0.07, 0.15, 1400 + Math.random() * 1600, i * 0.08); },
     settle() { noise(0.07, 0.24, 950, 0); noise(0.08, 0.2, 700, 0.13); },
     step() { tone(680 + Math.random() * 280, 0.055, 'triangle', 0.09); },
@@ -143,12 +166,21 @@ let tomAudio=null;
 function playTomScream(){
   if(document.documentElement.dataset.sound==='off') return;
   const eq = window.SyroAuth ? window.SyroAuth.getEq() : {};
-  if(eq.sound && eq.sound!=='sound_tom' && eq.sound!=='sound_pop') return; // only when Tom selected or default
-  try{
-    if(!tomAudio){ tomAudio=new Audio('sounds/tom-scream.mp3'); tomAudio.volume=0.85; }
-    tomAudio.currentTime=0; tomAudio.play().catch(()=>{});
-    haptic(40);
-  }catch(e){}
+  const pack = (eq && eq.sound) || 'sound_pop';
+  /* Le cri Tom est le son de capture des packs « Pop » et « Tom ».
+     Pour les autres packs (foot, music, afro, gaming, anime), on joue le son
+     de capture synthétisé : il ne doit JAMAIS y avoir de silence. */
+  if (pack === 'sound_tom' || pack === 'sound_pop') {
+    if (Snd.scream && Snd.scream()) return;
+    try{
+      if(!tomAudio){ tomAudio=new Audio('sounds/tom-scream.mp3'); tomAudio.volume=0.85; tomAudio.preload='auto'; }
+      tomAudio.currentTime=0;
+      const pr = tomAudio.play();
+      if (pr && pr.catch) pr.catch(()=>{});
+      return;
+    }catch(e){}
+  }
+  Snd.capture();
 }
 function haptic(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms||20); }catch(e){} }
 function confettiBurst(){

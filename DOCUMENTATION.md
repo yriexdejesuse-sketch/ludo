@@ -756,3 +756,29 @@ Trois éléments retirés ou compactés au-dessus/autour du plateau :
 3. **Joueurs** : sous 760 px, `.players` passe en grille 2 colonnes, `.pcard` compact, la ligne « x/4 à la maison » est masquée (les pastilles `.pip` de 9 px la remplacent visuellement). Le **médaille de classement reste visible** (résultat de partie).
 
 Ordre mobile final : header compact → bandeau (tour + chrono) → **plateau** → joueurs compacts → boutons → chronique repliée.
+
+### v2026-11-27f — son de capture + couleurs (thèmes et dés)
+
+**Bug son (cause racine)** : `playTomScream()` commençait par
+`if (eq.sound !== 'sound_tom' && eq.sound !== 'sound_pop') return;`.
+Or `applyThemePack` équipe **tout** le pack, son compris : dès qu'un joueur
+choisissait Foot / Musique / Afro / Gaming / Animé, `eq.sound` valait
+`sound_foot` & co → **silence total à la capture**. C'était le « des fois le
+son ne joue pas » (en réalité : ça ne jouait que sur 2 packs sur 7).
+
+**Correctifs** :
+
+1. Le son de capture est **garanti** : cri Tom pour les packs `pop`/`tom`,
+   sinon `Snd.capture()` (synthèse) en repli. Plus aucun pack muet.
+2. Le cri est **décodé en mémoire** (`decodeAudioData` au premier `unlock`)
+   et joué via WebAudio : il fonctionne donc aussi quand la capture est causée
+   par **l'adversaire** (aucun geste utilisateur dans ce navigateur).
+3. `haptic(40)` retiré de `playTomScream` (il était déjà appelé dans
+   `playStateSounds` → double vibration).
+4. **Dés sombres** : les points passaient en `#1e293b` sur fond sombre
+   (invisibles sur les skins *music*, *afro*, *gaming*) → `#fff` (et brun sur
+   *gold*).
+5. **Fond de plateau thémable** : `--board-bg` (`#0b1220` en sombre,
+   `#f4f1ea` en clair) — fini le beige qui brûle les yeux en mode nuit.
+6. **Thème clair** : `.error` passe en `#b91c1c` et la pastille de couleur
+   des cartes joueur reçoit un liseré (elle était invisible sur fond blanc).
