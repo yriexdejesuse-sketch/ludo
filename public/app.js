@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-11-27j';
+const APP_VERSION = 'v2026-11-27k';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -499,6 +499,8 @@ function syncPawns() {
 }
 // --- CHRONO 15s + DANGER ---
 let turnTimer=null, turnDeadline=0;
+const TURN_SECONDS = 30;          /* temps de réflexion par tour (avant : 15 s) */
+const TURN_WARN_AT = 10;          /* passage en rouge */
 function clearChrono(){ if(turnTimer){ clearInterval(turnTimer); turnTimer=null; } const el=document.getElementById('turnTimer'); if(el) el.classList.add('hidden'); }
 function forceNextTurn(){
   if(!G) return;
@@ -512,20 +514,21 @@ function forceNextTurn(){
 function updateChrono(){
   const el=document.getElementById('turnTimer'); if(!el||!turnDeadline) return;
   const left=Math.ceil((turnDeadline - Date.now())/1000);
-  if(left<=0){ el.textContent='⏰ Temps écoulé !'; el.classList.add('warn'); clearInterval(turnTimer); turnTimer=null; toast('⏰ Temps écoulé — tour passé !');
+  if(left<=0){ el.textContent='⏰ Temps écoulé !'; el.classList.add('warn'); clearInterval(turnTimer); turnTimer=null; toast('⏰ Temps écoulé — le jeu joue le meilleur coup');
     setTimeout(()=>{
       if(!G||G.over||!canAct()||isAiTurn()) return;
-      if(G.phase==='roll'){ doRoll(); }
-      else if(G.phase==='move'){
-        const moves=[]; [0,1].forEach(i=>{ if(!G.dieUsed[i]) (legal[i]||[]).forEach(m=> moves.push({die:i,m})); }); (legal.sum||[]).forEach(m=> moves.push({die:'sum',m}));
-        if(moves.length){ const pick=moves[Math.floor(Math.random()*moves.length)]; executeMove(pick.die, pick.m); }
-        else forceNextTurn();
-      }
+      if(G.phase==='roll'){ doRoll(); return; }
+      if(G.phase!=='move') return;
+      /* On ne joue plus un coup AU HASARD : on rejoue le meilleur coup selon
+         l'heuristique de l'IA (bien meilleur qu'un tirage aléatoire). */
+      const best = pickAiMove();
+      if(best) executeMove(best.die, best.m, true);
+      else forceNextTurn();
     }, 500);
     return;
   }
   el.textContent=`⏳ ${left}s`;
-  el.classList.toggle('warn', left<=5);
+  el.classList.toggle('warn', left<=TURN_WARN_AT);
 }
 function startChrono(){
   clearChrono();
@@ -533,7 +536,7 @@ function startChrono(){
   // chrono uniquement en ligne (local/AI exempt — pas de stress entre amis)
   if(mode!=='online') return;
   if(!canAct()||isAiTurn()) return;
-  turnDeadline=Date.now()+15000;
+  turnDeadline=Date.now()+TURN_SECONDS*1000;
   const el=document.getElementById('turnTimer'); if(!el) return;
   el.classList.remove('hidden'); el.classList.remove('warn');
   updateChrono();
@@ -2458,10 +2461,10 @@ async function init() {
   // Fluidité online : filet de sécurité anti-blocage + barre état
   // SYRO 2026-11-27 : on ne se fie plus à navigator.onLine (souvent faux sur mobile)
   // et on ne sonde pas pendant une animation ni juste après une action (anti-clignotement).
-  let _onlineWatchdog=null, _syncFails=0;
+  let _onlineWatchdog=null, _syncFails=0, _stallRev=-1, _stallSince=0, _stallWarned=false;
   function startOnlineWatchdog(){
     if(_onlineWatchdog) clearInterval(_onlineWatchdog);
-    _syncFails=0;
+    _syncFails=0; _stallRev=-1; _stallSince=Date.now(); _stallWarned=false;
     _onlineWatchdog=setInterval(async()=>{
       if(mode!=='online' || !room.code) return;
       if(document.visibilityState==='hidden') return;
@@ -2470,7 +2473,20 @@ async function init() {
       try{
         const s=Date.now();
         const r=await Backend.getState(room.code, room.token);
-        if(r && !r.error){ applyServer(r,false); trackPing(s); _syncFails=0; }
+        if(r && !r.error){
+          applyServer(r,false); trackPing(s); _syncFails=0;
+          /* Détection « l'adversaire ne répond pas » : en ligne, rien ne peut
+             forcer son navigateur à jouer — on prévient au moins le joueur. */
+          if (G && !G.over && started) {
+            if (!canAct()) {
+              if (G.rev !== _stallRev) { _stallRev = G.rev; _stallSince = Date.now(); _stallWarned = false; }
+              else if (!_stallWarned && Date.now() - _stallSince > 45000) {
+                _stallWarned = true;
+                toast('⏳ Ton ami ne répond pas depuis 45 s');
+              }
+            } else { _stallRev = G.rev; _stallSince = Date.now(); _stallWarned = false; }
+          }
+        }
         else if(r && r.error){ _syncFails++; updateOnlineBar(false); }
       }catch(e){ _syncFails++; updateOnlineBar(false); }
       if(_syncFails===3) toast('📶 Synchronisation difficile — vérifie ta connexion');

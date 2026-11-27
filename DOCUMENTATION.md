@@ -876,3 +876,27 @@ tableaux, objets) — pas de fonction, pas de classe, donc `JSON.stringify` suff
 **Limites** : pas de reprise entre appareils ; une sauvegarde de plus de 24 h est
 ignorée ; en navigation privée le stockage peut être refusé (le jeu continue,
 simplement sans reprise).
+
+### v2026-11-27k — chrono plus juste, animations calmées
+
+**Chrono (en ligne)**
+
+| Avant | Après |
+|---|---|
+| 15 s par tour | **30 s** (`TURN_SECONDS`) |
+| coup **tiré au hasard** à l'expiration | **meilleur coup** via `pickAiMove()` (mêmes scores que l'IA : rentrer, manger, sortir, avancer) |
+| alerte à 5 s | alerte visuelle à **10 s** (`TURN_WARN_AT`) |
+
+**Adversaire injoignable** : en ligne, aucun code côté client ne peut forcer le
+navigateur de l'autre joueur à jouer (il faudrait un serveur). On détecte donc
+l'attente : si `G.rev` ne change pas pendant **45 s** alors que ce n'est pas
+ton tour, un message « ⏳ Ton ami ne répond pas depuis 45 s » s'affiche.
+
+**Animations** : 6 clignotements simultanés → 3.
+
+- supprimé : pulsation de l'indice `#diceHint`, pulsation du pion « menacé »
+  (le halo rouge reste, mais **statique**), pulsation du point « en ligne ».
+- conservé : dé jouable (appel à l'action), pion déplaçable, marqueurs de
+  destination, chrono en alerte, et l'animation de lancer.
+
+`prefers-reduced-motion` continue de tout désactiver.
