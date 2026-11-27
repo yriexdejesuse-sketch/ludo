@@ -1,24 +1,20 @@
 /* ============================================================
-   ⚙️ CONFIGURATION FIREBASE (à remplir une seule fois)
+   ⚙️ CONFIGURATION FIREBASE
    ------------------------------------------------------------
-   1. Va sur https://console.firebase.google.com → « Ajouter un projet »
-      (nom au choix, Analytics désactivé — gratuit, sans carte bancaire)
-   2. Build → Firestore Database → « Créer une base »
-      → **mode de production** → région (ex. europe-west1) → Enable
-   3. Dans Firestore → « Règles » → colle le bloc ci-dessous → Publier :
-        rules_version = '2';
-        service cloud.firestore {
-          match /databases/{database}/documents {
-            match /rooms/{code} {
-              allow read, write: if true;
-            }
-          }
-        }
-   4. Paramètres du projet (⚙️) → « Vos applications » → Web (</>)
-      → nom → Register → copie l'objet `firebaseConfig` et colle-le
-      À LA PLACE DE `null` ci-dessous (il contient apiKey, projectId…).
-   Le jeu détecte automatiquement : si c'est rempli → Firebase,
-   sinon → le serveur local (Arena).
+   ⚠️ SÉCURITÉ (2026-11-27) : ne JAMAIS publier de règles
+   `allow read, write: if true;`. La base serait lisible et
+   modifiable par n'importe qui sur Internet.
+   Les règles correctes sont dans /firestore.rules (dépôt) :
+   - lecture : tout joueur connecté ;
+   - écriture : uniquement les joueurs assis dans la salle.
+
+   Prérequis (console Firebase) :
+   1. Authentication → Sign-in method → **Anonyme : activer**
+      (aucun compte pour le joueur : c'est une session invisible)
+   2. Firestore → Règles → coller /firestore.rules → Publier
+
+   Si l'auth anonyme est désactivée, le mode en ligne refuse de
+   démarrer et l'affiche clairement au joueur.
    ============================================================ */
 window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyCexiSBen0liUjBb02T_DYuYnZyUeuUNrE",

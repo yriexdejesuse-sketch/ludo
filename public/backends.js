@@ -94,9 +94,12 @@
     const config = opts.config;
     const loadFirestore = opts.loadFirestore;
     const hash = opts.hashFn || defaultHash;
-    let sdkP = null;
+    let sdkP = null, authUid = null;
     function sdk() {
-      if (!sdkP) sdkP = Promise.resolve(loadFirestore(config));
+      if (!sdkP) sdkP = Promise.resolve(loadFirestore(config)).then(function (s) {
+        authUid = (s && s.uid) || null;
+        return s;
+      });
       return sdkP;
     }
     const cleanName = (v) => String(v == null ? '' : v).trim().slice(0, 16);
@@ -131,6 +134,11 @@
 
     return {
       name: 'fire',
+      /* uid de la session anonyme (null si l'auth n'est pas active) */
+      async getAuthUid() {
+        try { await sdk(); } catch (e) {}
+        return authUid;
+      },
       async createRoom(color, name, count) {
         const { db, api } = await sdk();
         const token = uid();
@@ -146,7 +154,8 @@
           const ref = api.doc(db, 'rooms', code);
           const snap = await api.getDoc(ref);
           if (!snap.exists()) {
-            const seats = Array(max).fill(null); seats[0]={ tokenHash };
+            const seats = Array(max).fill(null);
+            seats[0] = authUid ? { tokenHash: tokenHash, uid: authUid } : { tokenHash: tokenHash };
             const names = Array(max).fill(null); names[0]=cleanName(name);
             const room = {
               state,
@@ -178,7 +187,8 @@
             if (data.seats && data.seats.every(s=>s)) throw { error: 'full', max: maxSeats };
             const emptyIdx = (data.seats||[]).findIndex(s=>!s);
             if (emptyIdx < 0) throw { error: 'full', max: maxSeats };
-            const seats = (data.seats||[]).slice(); seats[emptyIdx]={ tokenHash };
+            const seats = (data.seats||[]).slice();
+            seats[emptyIdx] = authUid ? { tokenHash: tokenHash, uid: authUid } : { tokenHash: tokenHash };
             const names = (data.names || Array(maxSeats).fill('')).slice();
             while (names.length < maxSeats) names.push('');
             names[emptyIdx] = cleanName(name);

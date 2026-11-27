@@ -2,12 +2,20 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SYRO GAMES — Le Ludo africain en ligne</title>
 <meta name="description" content="SYRO GAMES — Le Ludo africain multijoueur en ligne. Sans compte, entre amis.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SYRO GAMES">
+<meta property="og:title" content="SYRO GAMES — Le Ludo africain en ligne">
+<meta property="og:description" content="Joue au Ludo à 2, 3 ou 4, entre amis, avec un simple code. Gratuit, sans compte, sans publicité.">
+<meta property="og:url" content="https://syro-ludo.vercel.app/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SYRO GAMES — Le Ludo africain en ligne">
+<meta name="twitter:description" content="Ludo multijoueur gratuit, sans compte. Un code, un lien, et vous jouez.">
 <meta name="theme-color" content="#e0a82e">
 <link rel="icon" type="image/png" href="/favicon.png">
-<link rel="stylesheet" href="style.css?v=2026-12-14">
+<link rel="stylesheet" href="style.css?v=2026-11-27">
 </head>
 <body>
 <div id="app">
@@ -36,7 +44,7 @@
       <h1>Le Ludo africain,<br>en ligne et entre amis.</h1>
       <p>Sans compte, sans pub. Choisis ton mode et joue direct.</p>
       <div class="hero-badges">
-        <span class="badge live">● 1 240 en ligne</span>
+        <span class="badge live">● Multijoueur en ligne</span>
         <span class="badge">⚡ Sans téléchargement</span>
         <span class="badge">👥 2 à 4 joueurs</span>
       </div>
@@ -49,7 +57,7 @@
       </div>
     </div>
     <div class="hero-features">
-      <div class="feat"><span>⚡</span><b>Sans lag</b><small>Temps réel Supabase</small></div>
+      <div class="feat"><span>⚡</span><b>Sans lag</b><small>Synchronisation instantanée</small></div>
       <div class="feat"><span>🎨</span><b>Skins</b><small>Pions & plateaux</small></div>
       <div class="feat"><span>📱</span><b>Mobile</b><small>100% tactile</small></div>
     </div>
@@ -269,7 +277,7 @@
   </section>
 
   <footer class="app-footer">
-    <a href="#">CGU</a> · <a href="#">CGV</a> · <a href="#">Mentions légales</a> · <b>SYRO GAMES</b>
+    🎲 <b>SYRO GAMES</b> — jeu gratuit, sans compte, sans publicité
   </footer>
 </div>
 
@@ -325,10 +333,10 @@ try{ const _sm=localStorage.getItem('syro_sound'); if(_sm==='off') document.docu
 const _sb=document.getElementById('btnSound'); if(_sb) _sb.textContent=(document.documentElement.dataset.sound==='off'?'🔇':'🔊');
 // Navigation gérée par app.js (showScreen) — pas de handler inline ici
 </script>
-<script src="engine.js?v=2026-12-14"></script>
-<script src="backends.js?v=2026-12-14"></script>
-<script src="firebase-config.js?v=2026-12-14"></script>
-<script src="syro-store.js?v=2026-12-14"></script>
-<script src="app.js?v=2026-12-14"></script>
+<script src="engine.js?v=2026-11-27"></script>
+<script src="backends.js?v=2026-11-27"></script>
+<script src="firebase-config.js?v=2026-11-27"></script>
+<script src="syro-store.js?v=2026-11-27"></script>
+<script src="app.js?v=2026-11-27"></script>
 </body>
 </html>

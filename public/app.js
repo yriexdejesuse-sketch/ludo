@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-11-23';
+const APP_VERSION = 'v2026-11-27';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -879,7 +879,7 @@ function renderChrome() {
       else hint = 'Choisis un dé, ou clique sur un pion pour voir ses coups';
     }
   }
-  banner.innerHTML = main + (hint ? `<br><small style="font-weight:500;color:var(--muted)">${hint}</small>` : '');
+  banner.innerHTML = esc(main) + (hint ? `<br><small style="font-weight:500;color:var(--muted)">${esc(hint)}</small>` : '');
 
   harvestLogNotes();
   $('#players').innerHTML = G.players.map(p => {
@@ -902,7 +902,7 @@ function renderChrome() {
   const showFinish = !G.over && started && G.ranks.length > 0;
   $('#finishBtn').classList.toggle('hidden', !showFinish);
 
-  $('#log').innerHTML = G.log.slice(-16).map(l => `<p>${l}</p>`).join('');
+  $('#log').innerHTML = G.log.slice(-16).map(l => `<p>${esc(l)}</p>`).join('');
   $('#log').scrollTop = $('#log').scrollHeight;
 
   renderDice();
@@ -1730,8 +1730,14 @@ function onRoomState(resp) {
   }
   applyServer(resp, true);
 }
+let lastActionAt = 0;
 async function postAction(action) {
-  return Backend.action(room.code, room.token, action);
+  lastActionAt = Date.now();
+  try {
+    return await Backend.action(room.code, room.token, action);
+  } finally {
+    lastActionAt = Date.now();
+  }
 }
 function roomLink() {
   return location.origin + location.pathname + '?room=' + room.code;
@@ -1810,7 +1816,18 @@ function renderLobby() {
     }
   }
 }
+/* SYRO 2026-11-27 : sans session anonyme, Firestore refuse d'écrire.
+   On prévient clairement au lieu d'échouer en silence. */
+async function onlineAuthGuard() {
+  if (!Backend || Backend.name !== 'fire' || !Backend.getAuthUid) return true;
+  const uid = await Backend.getAuthUid();
+  if (uid) return true;
+  toast('Connexion au service de jeu impossible — réessaie dans un instant.');
+  console.warn('[SYRO] Pas de session Firebase anonyme : active « Anonyme » dans Authentication → Sign-in method, puis recharge la page.');
+  return false;
+}
 async function createOnline() {
+  if (!(await onlineAuthGuard())) return;
   const nameEl = document.querySelector('#onlineName');
   const resp = await Backend.createRoom(setupColors.c1, nameEl ? nameEl.value : '', onlineCount);
   if (resp.error) { alert(resp.error); return; }
@@ -1826,6 +1843,7 @@ async function createOnline() {
 async function joinOnline(code, allowSpectate) {
   code = (code || '').trim().toUpperCase();
   if (!code) { showJoinError('Entre un code.'); return; }
+  if (!(await onlineAuthGuard())) return;
   /* déjà un token enregistré pour cette partie ? */
   const saved = localStorage.getItem('ludo_t_' + code);
   if (saved) {
@@ -2144,7 +2162,23 @@ async function init() {
       const appMod = await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js');
       const fsMod = await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js');
       const app = appMod.initializeApp(cfg);
-      return { db: fsMod.getFirestore(app), api: fsMod };
+      /* SYRO 2026-11-27 : session ANONYME (invisible pour le joueur).
+         Elle sert uniquement à ce que Firestore sache qui écrit :
+         les règles n'autorisent une salle qu'aux joueurs assis dedans. */
+      let uid = null;
+      try {
+        const authMod = await import('https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js');
+        const auth = authMod.getAuth(app);
+        const cred = auth.currentUser
+          ? { user: auth.currentUser }
+          : await authMod.signInAnonymously(auth);
+        uid = (cred && cred.user && cred.user.uid) || null;
+        window.__SYRO_UID__ = uid;
+      } catch (e) {
+        console.warn('[SYRO] Connexion anonyme indisponible (active « Anonyme » dans Firebase Auth) :',
+          (e && e.code) || e);
+      }
+      return { db: fsMod.getFirestore(app), api: fsMod, uid };
     }
   });
   window.__LUDO_TEST__ = () => ({
@@ -2192,16 +2226,26 @@ async function init() {
       room = { code:null, token:null };
     }
   });
-  // Fluidité online : reconnexion auto + barre état
-  let _onlineWatchdog=null;
+  // Fluidité online : filet de sécurité anti-blocage + barre état
+  // SYRO 2026-11-27 : on ne se fie plus à navigator.onLine (souvent faux sur mobile)
+  // et on ne sonde pas pendant une animation ni juste après une action (anti-clignotement).
+  let _onlineWatchdog=null, _syncFails=0;
   function startOnlineWatchdog(){
     if(_onlineWatchdog) clearInterval(_onlineWatchdog);
+    _syncFails=0;
     _onlineWatchdog=setInterval(async()=>{
       if(mode!=='online' || !room.code) return;
-      if(!navigator.onLine){ updateOnlineBar(false); return; }
-      // si watch bloqué >5s sans tick, force refresh
-      try{ const s=Date.now(); const r=await Backend.getState(room.code, room.token); if(r&&!r.error){ applyServer(r,false); trackPing(s); } else if(r&&r.error) updateOnlineBar(false); }catch(e){ updateOnlineBar(false); }
-    }, 3000);
+      if(document.visibilityState==='hidden') return;
+      if(busy()) return;
+      if(Date.now() - lastActionAt < 2000) return;
+      try{
+        const s=Date.now();
+        const r=await Backend.getState(room.code, room.token);
+        if(r && !r.error){ applyServer(r,false); trackPing(s); _syncFails=0; }
+        else if(r && r.error){ _syncFails++; updateOnlineBar(false); }
+      }catch(e){ _syncFails++; updateOnlineBar(false); }
+      if(_syncFails===3) toast('📶 Synchronisation difficile — vérifie ta connexion');
+    }, 2500);
   }
   const _origStartWatch = startWatch;
   startWatch = async function(){ const r=await _origStartWatch.apply(this, arguments); updateOnlineBar(navigator.onLine!==false); startOnlineWatchdog(); return r; };
