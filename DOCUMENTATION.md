@@ -900,3 +900,25 @@ ton tour, un message « ⏳ Ton ami ne répond pas depuis 45 s » s'affiche.
   destination, chrono en alerte, et l'animation de lancer.
 
 `prefers-reduced-motion` continue de tout désactiver.
+
+### v2026-11-27l — fin des échecs silencieux (diagnostic)
+
+Le bug « je rafraîchis et la partie part » n'a pas été reproduit à distance : il
+fallait donc arrêter de deviner. Ajout d'un **bandeau d'erreur visible** (`#errBar`).
+
+**Ce qui est maintenant capté et affiché** :
+
+| Source | Message |
+|---|---|
+| `window.onerror` | message JS brut |
+| `unhandledrejection` | promesse rejetée (message) |
+| `init()` | `init().catch(...)` → « Démarrage : … » |
+| `applyServer` | enveloppé (`applyServerRaw`) → « Mise à jour de la partie : … » |
+| reprise `?room=` | « Reprise impossible pour la partie X — <raison> » |
+| échec d'authentification | `__SYRO_LASTJOIN__` = « session Firebase indisponible » |
+| échec de join | `__SYRO_LASTJOIN__` = « rejoindre : … » |
+
+Les 5 derniers messages restent lisibles dans `window.__SYRO_ERR__`.
+
+**Objectif** : si le rechargement échoue encore, le joueur voit la cause exacte
+(et nous aussi) au lieu de retomber sur l'accueil sans explication.

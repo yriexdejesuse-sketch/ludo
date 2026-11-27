@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-11-27k';
+const APP_VERSION = 'v2026-11-27l';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -997,8 +997,30 @@ function renderPanel() {
     clearChrono();
   }
 }
-function toast(msg) {
-  if (!msg) return;
+/* ------------------------------------------------------------------
+   Bandeau d'erreur visible : plus aucune panne silencieuse.
+   Ce que le joueur voit ici, c'est ce que je peux corriger.
+   ------------------------------------------------------------------ */
+function reportError(msg, err) {
+  if (err) { try { console.error('[SYRO]', msg, err); } catch (e) {} }
+  try {
+    window.__SYRO_ERR__ = (window.__SYRO_ERR__ || []).concat([{ at: Date.now(), msg: String(msg) }]).slice(-5);
+  } catch (e) {}
+  const bar = document.getElementById('errBar');
+  const txt = document.getElementById('errText');
+  if (!bar || !txt) return;
+  txt.textContent = '⚠️ ' + msg;
+  bar.classList.remove('hidden');
+}
+window.addEventListener('error', (e) => {
+  try { reportError((e && e.message) ? e.message : 'Erreur inattendue'); } catch (x) {}
+});
+window.addEventListener('unhandledrejection', (e) => {
+  const r = e && e.reason;
+  try { reportError('Promesse non gérée : ' + ((r && r.message) || r || '?')); } catch (x) {}
+});
+
+function toast(msg) {  if (!msg) return;
   /* en jeu : la note part dans la case du joueur concerné — RIEN sur le plateau */
   const hit = ['red', 'green', 'yellow', 'blue'].filter((c) =>
     new RegExp('\\b' + LABEL[c] + '\\b', 'i').test(msg));
@@ -1905,7 +1927,16 @@ async function postAction(action) {
 function roomLink() {
   return location.origin + location.pathname + '?room=' + room.code;
 }
+/* Enveloppe de sécurité : une erreur de rendu ne doit plus faire
+   « disparaître » la partie sans rien dire. */
 function applyServer(resp, animate) {
+  try {
+    applyServerRaw(resp, animate);
+  } catch (e) {
+    reportError('Mise à jour de la partie : ' + ((e && e.message) || e));
+  }
+}
+function applyServerRaw(resp, animate) {
   const wasStarted = started;
   you = resp.you ? resp.you.color : null;
   youSeatNum = (resp.you && typeof resp.you.seat === 'number') ? resp.you.seat : -1;
@@ -1985,6 +2016,7 @@ async function onlineAuthGuard() {
   if (!Backend || Backend.name !== 'fire' || !Backend.getAuthUid) return true;
   const uid = await Backend.getAuthUid();
   if (uid) return true;
+  window.__SYRO_LASTJOIN__ = 'session Firebase indisponible (stockage ou réseau)';
   toast('Connexion au jeu impossible — désactive la navigation privée ou autorise le stockage.');
   console.warn('[SYRO] Pas de session Firebase anonyme : active « Anonyme » dans Authentication → Sign-in method, et vérifie que le stockage du site n\'est pas bloqué (navigation privée / mode strict iOS).');
   return false;
@@ -2056,7 +2088,7 @@ async function joinOnline(code, allowSpectate) {
     } else showJoinError('Code invalide ou partie introuvable.');
     return;
   }
-  if (!resp || resp.error) { showJoinError((resp && resp.error) || 'Erreur réseau.'); return; }
+  if (!resp || resp.error) { window.__SYRO_LASTJOIN__ = 'rejoindre : ' + ((resp && resp.error) || 'aucune réponse'); showJoinError((resp && resp.error) || 'Erreur reseau.'); return; }
   room = { code: resp.code, token: resp.token };
   try { localStorage.setItem('ludo_t_' + room.code, room.token); sessionStorage.setItem('ludo_s_' + room.code, room.token); } catch (e) {}
   try { history.replaceState(null, '', '?room=' + room.code); } catch (e) {}
@@ -2080,6 +2112,7 @@ function bind() {
   const goHero = () => { stopWatch(); showScreen('hero'); };
   if ($('#btnPlayGuest')) $('#btnPlayGuest').onclick = goMenu;
   if ($('#btnResume')) $('#btnResume').onclick = () => resumeLocalGame();
+  if (document.getElementById('errReload')) document.getElementById('errReload').onclick = () => location.reload();
   if ($('#btnBackHero')) $('#btnBackHero').onclick = goHero;
   if ($('#linkRulesHero')) $('#linkRulesHero').onclick = (e)=>{ e.preventDefault(); $('#modalRules').classList.remove('hidden'); };
   if ($('#btnBackToHero')) $('#btnBackToHero').onclick = goHero;
@@ -2431,10 +2464,13 @@ async function init() {
   if (rc) {
     mode = 'online'; hotseat = false;
     const jc = $('#joinCode'); if (jc) jc.value = rc;
-    await joinOnline(rc, true);
-    /* Échec de reprise : on explique au lieu de laisser l'écran muet */
+    try { await joinOnline(rc, true); }
+    catch (e) { reportError('Reprise : ' + ((e && e.message) || e)); }
+    /* Échec de reprise : on dit POURQUOI au lieu de retomber à l'accueil */
     if (!room.code) {
-      try { toast('Impossible de reprendre la partie — rouvre le lien de ton ami.'); } catch (e) {}
+      reportError('Reprise impossible pour la partie ' + rc +
+        ' — ' + (window.__SYRO_LASTJOIN__ || 'raison inconnue') +
+        '. Ouvre à nouveau le lien reçu, ou demande à ton ami de renvoyer le code.');
     }
     return;
   }
@@ -2502,7 +2538,7 @@ async function init() {
   let _deferredPrompt=null;
   window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); _deferredPrompt=e; });
 }
-init();
+init().catch(e => reportError('Demarrage : ' + ((e && e.message) || e)));
 
 /* ---------- sélection du club (thème foot) ---------- */
 function isFootTheme(){
