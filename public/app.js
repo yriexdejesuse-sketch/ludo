@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-11-27m';
+const APP_VERSION = 'v2026-11-27n';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -2493,8 +2493,19 @@ async function init() {
     return;
   }
   // Accueil direct (sans compte)
-  setTimeout(()=> showScreen('hero'), 200);
-  /* Une partie locale/IA a-t-elle été interrompue par un refresh ? */
+  /* Une partie locale/IA a-t-elle été interrompue par un refresh ?
+     → reprise AUTOMATIQUE : on retombe directement sur le plateau. */
+  const _saved = readLocalGame();
+  if (_saved) {
+    try {
+      resumeLocalGame();
+    } catch (e) {
+      reportError('Reprise automatique : ' + ((e && e.message) || e));
+      setTimeout(() => showScreen('hero'), 50);
+    }
+  } else {
+    setTimeout(() => showScreen('hero'), 200);
+  }
   setTimeout(offerResume, 400);
 
   // FLUIDITÉ : si l'utilisateur revient sur l'onglet, on re-sync sans refresh manuel

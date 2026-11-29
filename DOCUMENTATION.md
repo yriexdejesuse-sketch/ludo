@@ -946,3 +946,30 @@ possible (utile si on veut lancer plus vite).
 
 **Non implémenté volontairement** : le choix du pion reste manuel — c'est le cœur
 du jeu, l'automatiser en ferait un film.
+
+### v2026-11-27n — reprise automatique après refresh (local / IA)
+
+`init()` : si `readLocalGame()` renvoie une sauvegarde valide, on appelle
+**directement** `resumeLocalGame()` au démarrage (plus de passage par l'accueil).
+En cas d'échec, `reportError` affiche la cause et on retombe sur l'accueil ;
+le bouton « ▶ Reprendre la partie » reste présent comme filet de sécurité.
+
+Conditions (inchangées) : sauvegarde < 24 h, partie non terminée, stockage autorisé.
+En navigation privée, le navigateur peut refuser l'écriture : la partie se joue,
+mais sans reprise.
+
+#### Précision sur l'aléatoire des dés (question récurrente)
+
+`engine.js` : `sysRandom()` utilise `crypto.getRandomValues` (générateur
+**cryptographique fourni par le système**, pas `Math.random`), avec un repli sur
+`Math.random` uniquement si l'API est absente. Tirage :
+`1 + Math.floor(rand() * 6)`, deux appels **indépendants** (un par dé).
+
+Conséquence : la distribution est uniforme (1/6 par face, 1/36 par double) et
+**identique sur Chrome, Safari et Firefox** — le résultat ne dépend pas du
+navigateur, seulement de la source d'entropie du système. Il n'y a ni graine
+partagée, ni séquence pré-générée, ni « code connu à l'avance ».
+
+Limite connue : en ligne, le lancer est calculé par le navigateur du joueur
+(`backends.js`) ; un client modifié pourrait se donner des 6. Pour une
+garantie totale, il faut un serveur autoritaire (Socket.IO).
