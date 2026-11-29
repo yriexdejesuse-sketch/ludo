@@ -922,3 +922,27 @@ Les 5 derniers messages restent lisibles dans `window.__SYRO_ERR__`.
 
 **Objectif** : si le rechargement échoue encore, le joueur voit la cause exacte
 (et nous aussi) au lieu de retomber sur l'accueil sans explication.
+
+### v2026-11-27m — lancer de dés automatique
+
+**Demande** : ne plus avoir à cliquer les dés.
+
+**Implémentation** : `maybeAutoRoll()`, appelée depuis `renderPanel()`.
+
+| Condition | Effet |
+|---|---|
+| `G.phase === 'roll'`, `started`, pas `over` | programme un `doRoll()` après **650 ms** |
+| `busy()` / `rollAnim` | reporté (l'animation en cours est respectée) |
+| `isAiTurn()` | ignoré (l'IA a déjà `scheduleAi`) |
+| `!canAct()` | ignoré (ce n'est pas ton tour en ligne) |
+| mode `local` / `ai` (ton tour) | lancer auto aussi, y compris en hot-seat |
+| mode `sim` | ignoré (les IA seules jouent déjà) |
+
+`doRoll()` garde ses protections (`phase !== 'roll'`, `busy()`) : un clic pendant
+la temporisation ne lance donc pas deux fois.
+
+L'indice de tour affiche « 🎲 Les dés se lancent… ». Le clic sur les dés reste
+possible (utile si on veut lancer plus vite).
+
+**Non implémenté volontairement** : le choix du pion reste manuel — c'est le cœur
+du jeu, l'automatiser en ferait un film.

@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-11-27l';
+const APP_VERSION = 'v2026-11-27m';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -712,7 +712,7 @@ function renderHint() {
       : `${LABEL[cur]} joue…`;
     return;
   }
-  if (G.phase === 'roll') h.textContent = '👆 Clique pour lancer';
+  if (G.phase === 'roll') h.textContent = '🎲 Les dés se lancent…';
   else h.textContent = selectedDie != null ? '👆 Choisis un pion' : '👆 Choisis un dé';
 }
 let rollTimer = null, rollCycler = null;
@@ -990,6 +990,7 @@ function renderPanel() {
   checkOver();
   updateSimPauseUI();
   scheduleAi();
+  maybeAutoRoll();
   // chrono : uniquement en ligne
   if(mode==='online' && G && started && !G.over && canAct() && !isAiTurn() && !busy()){
     if(!turnTimer) startChrono();
@@ -1237,8 +1238,25 @@ async function doFinish() {
 /* ============================================================
    ORDINATEUR (IA)
    ============================================================ */
-function isAiTurn() {
-  if (mode === 'sim' && G && !G.over && started) return true;
+/* Lancer automatique : plus besoin de cliquer les dés.
+   Le lancer part ~0,65 s après le début du tour ; on ne clique plus que le pion. */
+let autoRollTimer = null;
+function maybeAutoRoll() {
+  clearTimeout(autoRollTimer);
+  autoRollTimer = null;
+  if (!G || G.over || !started || busy() || rollAnim) return;
+  if (G.phase !== 'roll') return;
+  if (isAiTurn()) return;      /* l'IA a son propre minuteur */
+  if (!canAct()) return;       /* pas mon tour (en ligne) */
+  autoRollTimer = setTimeout(() => {
+    autoRollTimer = null;
+    if (!G || G.over || G.phase !== 'roll' || busy()) return;
+    if (!canAct()) return;
+    doRoll();
+  }, 650);
+}
+
+function isAiTurn() {  if (mode === 'sim' && G && !G.over && started) return true;
   return mode === 'ai' && G && !G.over && started && aiColors.has(Ludo.currentColor(G));
 }
 function setSimPaused(v){
