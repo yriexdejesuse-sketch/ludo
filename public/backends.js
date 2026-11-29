@@ -210,6 +210,26 @@
         return publicOf(snap.data(), token || null);
       },
       async action(code, token, action) {
+        /* ---- ARBITRE SERVEUR (option 2) ----------------------------
+           On demande d'abord à /api/action (Vercel) : les dés sont tirés
+           côté serveur et les coups y sont validés. Si la fonction n'est
+           pas encore configurée (501) ou plante (5xx), on garde l'ancien
+           chemin local pour que le jeu reste jouable. */
+        try {
+          const r = await fetch('/api/action', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: code, token: token, action: action })
+          });
+          if (r.status !== 501 && r.status < 500) {
+            const j = await r.json().catch(() => ({}));
+            window.__SYRO_ARBITER__ = 'serveur';
+            if (r.ok) return j;
+            return { error: (j && j.error) || 'Action refusée.' };
+          }
+        } catch (e) { /* réseau : repli local */ }
+        window.__SYRO_ARBITER__ = window.__SYRO_ARBITER__ || 'local';
+
         const { db, api } = await sdk();
         const tokenHash = await hash(token);
         const ref = api.doc(db, 'rooms', code);

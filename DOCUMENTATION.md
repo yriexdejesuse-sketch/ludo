@@ -973,3 +973,51 @@ partagée, ni séquence pré-générée, ni « code connu à l'avance ».
 Limite connue : en ligne, le lancer est calculé par le navigateur du joueur
 (`backends.js`) ; un client modifié pourrait se donner des 6. Pour une
 garantie totale, il faut un serveur autoritaire (Socket.IO).
+
+### v2026-11-27o — arbitre serveur (option 2) : dés et coups côté serveur
+
+**Objectif** : que le résultat des dés **ne dépende plus du navigateur du joueur**,
+et que les coups soient validés par un arbitre.
+
+**Ajout** : `public/api/action.js` (fonction serverless Vercel, Node, **zéro dépendance**).
+
+```
+POST /api/action   { code, token, action }
+  → vérifie le jeton de siège (SHA-256 vs seats[i].tokenHash)
+  → lit rooms/{code} via l'API Firestore avec un jeton admin (JWT signé localement)
+  → applique engine.js (roll | move | start | restart | finish | color)
+  → écrit l'état avec les droits admin (contourne les règles Firestore)
+  → renvoie { state, legal, you, started, names, seats }
+```
+
+- **Dés** : `crypto.randomInt(0, 2^30) / 2^30` → deux appels indépendants par
+  lancer, exécutés **sur le serveur**. Le navigateur ne choisit plus rien.
+- **Conversion** : `toFS()` / `fromFS()` convertissent l'état JSON vers le
+  format typé Firestore REST (pas de `firebase-admin` → cold start rapide).
+- **Repli** : le client (`backends.js`) essaie `/api/action` puis, sur **501**
+  (variable absente) ou **5xx**, repasse par l'ancien chemin transactionnel.
+  Le jeu reste donc jouable **avant** la configuration.
+
+**Configuration (à faire une fois)** : Vercel → projet → Settings →
+Environment Variables → `FIREBASE_SA_JSON` = contenu du JSON du compte de
+service (le même type de clé que pour publier les règles), puis **Redeploy**.
+
+**Étape suivante (à faire après vérification)** : publier des règles Firestore
+qui **interdisent au client d'écrire `state`** (seul le serveur le fait, via
+admin). C'est ce qui rend la triche **impossible** et pas seulement « déconseillée » :
+
+```
+allow update: if authed() && saneRoom()
+  && (
+       (!isMember() && freeSeat() && tookAFreeSeat()
+        && request.resource.data.diff(resource.data)
+             .affectedKeys().hasOnly(['seats','names','updatedAt']))
+    || (isMember()
+        && request.resource.data.state == resource.data.state   // état figé côté client
+        && request.resource.data.diff(resource.data)
+             .affectedKeys().hasOnly(['seats','names','updatedAt']))
+     );
+```
+
+À ne publier **qu'après** avoir vérifié que `/api/action` répond 200 (sinon
+les coups seraient refusés partout).
