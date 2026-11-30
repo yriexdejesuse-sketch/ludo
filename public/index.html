@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="Ludo multijoueur gratuit, sans compte. Un code, un lien, et vous jouez.">
 <meta name="theme-color" content="#e0a82e">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%8E%B2</text></svg>">
-<link rel="stylesheet" href="style.css?v=2026-11-30a">
+<link rel="stylesheet" href="style.css?v=2026-11-30b">
 </head>
 <body>
 <div id="app">
@@ -37,6 +37,7 @@
 
   <div id="onlineBar" class="online-bar hidden"><span class="dot"></span> <span id="onlineBarText">En ligne</span><span id="onlinePing" class="ping"></span></div>
   <div id="toast" class="toast"></div>
+  <button id="soundGate" class="sound-gate hidden" type="button">🔊 Activer le son</button>
   <div id="errBar" class="err-bar hidden">
     <span id="errText"></span>
     <button id="errReload" type="button">Recharger</button>
@@ -347,10 +348,10 @@ try{ const _sm=localStorage.getItem('syro_sound'); if(_sm==='off') document.docu
 const _sb=document.getElementById('btnSound'); if(_sb) _sb.textContent=(document.documentElement.dataset.sound==='off'?'🔇':'🔊');
 // Navigation gérée par app.js (showScreen) — pas de handler inline ici
 </script>
-<script src="engine.js?v=2026-11-30a"></script>
-<script src="backends.js?v=2026-11-30a"></script>
-<script src="firebase-config.js?v=2026-11-30a"></script>
-<script src="syro-store.js?v=2026-11-30a"></script>
-<script src="app.js?v=2026-11-30a"></script>
+<script src="engine.js?v=2026-11-30b"></script>
+<script src="backends.js?v=2026-11-30b"></script>
+<script src="firebase-config.js?v=2026-11-30b"></script>
+<script src="syro-store.js?v=2026-11-30b"></script>
+<script src="app.js?v=2026-11-30b"></script>
 </body>
 </html>

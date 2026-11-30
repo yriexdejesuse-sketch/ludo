@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-11-30a';
+const APP_VERSION = 'v2026-11-30b';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -1020,6 +1020,17 @@ window.addEventListener('unhandledrejection', (e) => {
   const r = e && e.reason;
   try { reportError('Promesse non gérée : ' + ((r && r.message) || r || '?')); } catch (x) {}
 });
+
+/* Bouton « Activer le son » : affiché tant que l'AudioContext n'est pas
+   « running » (après un refresh, le navigateur exige un geste). */
+function checkAudioGate() {
+  const b = document.getElementById('soundGate');
+  if (!b) return;
+  let st = 'none';
+  try { st = Snd.state ? Snd.state() : 'none'; } catch (e) {}
+  if (st === 'running') b.classList.add('hidden');
+  else b.classList.remove('hidden');
+}
 
 function toast(msg) {  if (!msg) return;
   /* en jeu : la note part dans la case du joueur concerné — RIEN sur le plateau */
@@ -2131,6 +2142,8 @@ function bind() {
   if ($('#btnPlayGuest')) $('#btnPlayGuest').onclick = goMenu;
   if ($('#btnResume')) $('#btnResume').onclick = () => resumeLocalGame();
   if (document.getElementById('errReload')) document.getElementById('errReload').onclick = () => location.reload();
+  const _sg = document.getElementById('soundGate');
+  if (_sg) _sg.onclick = () => { Snd.unlock(); Snd.click(); _sg.classList.add('hidden'); haptic(12); };
   if ($('#btnBackHero')) $('#btnBackHero').onclick = goHero;
   if ($('#linkRulesHero')) $('#linkRulesHero').onclick = (e)=>{ e.preventDefault(); $('#modalRules').classList.remove('hidden'); };
   if ($('#btnBackToHero')) $('#btnBackToHero').onclick = goHero;
@@ -2393,9 +2406,9 @@ if(btnFs){
      Chrome/Safari suspendent l'audio dès qu'on change d'onglet ou avant
      le premier geste : on réveille l'AudioContext à chaque interaction
      et au retour sur l'onglet. */
-  document.addEventListener('pointerdown', () => Snd.unlock(), { passive: true });
-  document.addEventListener('touchstart', () => Snd.unlock(), { passive: true });
-  document.addEventListener('keydown', () => Snd.unlock());
+  document.addEventListener('pointerdown', () => { Snd.unlock(); setTimeout(checkAudioGate, 150); }, { passive: true });
+  document.addEventListener('touchstart', () => { Snd.unlock(); setTimeout(checkAudioGate, 150); }, { passive: true });
+  document.addEventListener('keydown', () => { Snd.unlock(); setTimeout(checkAudioGate, 150); });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     Snd.unlock();
@@ -2406,6 +2419,7 @@ if(btnFs){
       try {
         const st = Snd.state ? Snd.state() : 'none';
         if (st !== 'running' && st !== 'none') Snd.revive();
+        setTimeout(checkAudioGate, 600);
       } catch (e) {}
     }, 400);
   });
@@ -2507,6 +2521,8 @@ async function init() {
     setTimeout(() => showScreen('hero'), 200);
   }
   setTimeout(offerResume, 400);
+  /* apres un refresh, l'audio est bloque jusqu'au premier geste */
+  setTimeout(checkAudioGate, 900);
 
   // FLUIDITÉ : si l'utilisateur revient sur l'onglet, on re-sync sans refresh manuel
   document.addEventListener('visibilitychange', () => {

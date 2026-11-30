@@ -1068,3 +1068,25 @@ au serveur, qui la valide avec `engine.js`.
 **Reste ouvert** : `allow create` autorise encore un client à fabriquer l'état
 initial de **sa propre** salle (il ne peut pas toucher aux autres). Pour fermer
 aussi ça, il faudrait déplacer la création dans une fonction serveur.
+
+### v2026-11-30b — bouton « Activer le son » après un refresh
+
+**Symptôme** : après un rechargement, plus aucun son.
+
+**Cause** : politique d'autoplay — un `AudioContext` créé au chargement reste
+`suspended` jusqu'à un **geste utilisateur**. Comme la partie reprend
+automatiquement et que les dés se lancent seuls (v2026-11-27m), aucun son ne
+sort tant que le joueur n'a pas touché l'écran — et rien ne l'indiquait.
+
+**Correctif** :
+
+- `#soundGate` (bouton flottant « 🔊 Activer le son ») affiché par
+  `checkAudioGate()` tant que `Snd.state() !== 'running'` ;
+- au clic : `Snd.unlock()` + blip de confirmation + disparition ;
+- le bouton est réévalué au démarrage (900 ms) et 600 ms après chaque
+  `visibilitychange` → visible ;
+- les écouteurs `pointerdown` / `touchstart` / `keydown` rappellent aussi
+  `checkAudioGate()` : il disparaît dès le premier geste, même hors du bouton.
+
+Aucun réglage côté joueur : soit le son est déjà actif, soit le bouton lui
+indique quoi faire.
