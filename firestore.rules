@@ -9,47 +9,35 @@ service cloud.firestore {
         return request.auth != null;
       }
 
-      // L'appelant occupe-t-il un siege de la salle ?
+      function seatsList(d) {
+        return d.seats is list && d.seats.size() >= 2 && d.seats.size() <= 4;
+      }
+
+      function hasUid(d) {
+        return seatsList(d) && (
+             (d.seats[0] != null && d.seats[0].uid == request.auth.uid)
+          || (d.seats.size() > 1 && d.seats[1] != null && d.seats[1].uid == request.auth.uid)
+          || (d.seats.size() > 2 && d.seats[2] != null && d.seats[2].uid == request.auth.uid)
+          || (d.seats.size() > 3 && d.seats[3] != null && d.seats[3].uid == request.auth.uid)
+        );
+      }
+
       function isMember() {
-        return authed()
-          && resource.data.seats is list
-          && resource.data.seats.size() >= 2
-          && resource.data.seats.size() <= 4
-          && (
-               (resource.data.seats[0] != null && resource.data.seats[0].uid == request.auth.uid)
-            || (resource.data.seats.size() > 1 && resource.data.seats[1] != null && resource.data.seats[1].uid == request.auth.uid)
-            || (resource.data.seats.size() > 2 && resource.data.seats[2] != null && resource.data.seats[2].uid == request.auth.uid)
-            || (resource.data.seats.size() > 3 && resource.data.seats[3] != null && resource.data.seats[3].uid == request.auth.uid)
-          );
+        return authed() && resource.data.seats is list && hasUid(resource.data);
       }
-
-      // L'appelant s'assied-il sur un siege (le sien) ?
       function tookAFreeSeat() {
-        return authed()
-          && request.resource.data.seats is list
-          && request.resource.data.seats.size() >= 2
-          && request.resource.data.seats.size() <= 4
-          && (
-               (request.resource.data.seats[0] != null && request.resource.data.seats[0].uid == request.auth.uid)
-            || (request.resource.data.seats.size() > 1 && request.resource.data.seats[1] != null && request.resource.data.seats[1].uid == request.auth.uid)
-            || (request.resource.data.seats.size() > 2 && request.resource.data.seats[2] != null && request.resource.data.seats[2].uid == request.auth.uid)
-            || (request.resource.data.seats.size() > 3 && request.resource.data.seats[3] != null && request.resource.data.seats[3].uid == request.auth.uid)
-          );
+        return authed() && request.resource.data.seats is list && hasUid(request.resource.data);
       }
 
-      // Reste-t-il une place libre ?
       function freeSeat() {
-        return resource.data.seats is list
-          && resource.data.seats.size() >= 2
-          && (
-               resource.data.seats[0] == null
-            || (resource.data.seats.size() > 1 && resource.data.seats[1] == null)
-            || (resource.data.seats.size() > 2 && resource.data.seats[2] == null)
-            || (resource.data.seats.size() > 3 && resource.data.seats[3] == null)
-          );
+        return resource.data.seats is list && resource.data.seats.size() >= 2 && (
+             resource.data.seats[0] == null
+          || (resource.data.seats.size() > 1 && resource.data.seats[1] == null)
+          || (resource.data.seats.size() > 2 && resource.data.seats[2] == null)
+          || (resource.data.seats.size() > 3 && resource.data.seats[3] == null)
+        );
       }
 
-      // Forme minimale d'une salle (anti-document geant / anti-poubelle).
       function saneRoom() {
         return request.resource.data.max is int
           && request.resource.data.max >= 2
@@ -65,21 +53,21 @@ service cloud.firestore {
       allow read: if authed();
 
       // Creation : on reserve le siege 0 a son propre uid.
-      allow create: if authed()
-        && saneRoom()
-        && tookAFreeSeat();
+      allow create: if authed() && saneRoom() && tookAFreeSeat();
 
-      // Mise a jour :
-      //  - un membre qui joue (champs de jeu uniquement) ;
-      //  - ou un nouveau joueur qui s'assied sur une place libre (sieges/noms seulement).
+      // MISE A JOUR — l'etat du jeu n'est PLUS ecrit par le navigateur :
+      // il est ecrit par /api/action avec les droits admin (qui contournent
+      // ces regles). Ici on n'autorise que ce qui reste legitime cote client :
+      //   - un nouveau joueur qui s'assied (seats + names) ;
+      //   - un membre qui met a jour seats/names, SANS toucher a state/started.
       allow update: if authed()
         && saneRoom()
+        && request.resource.data.state.rev == resource.data.state.rev
+        && request.resource.data.diff(resource.data)
+             .affectedKeys().hasOnly(['seats', 'names', 'updatedAt'])
         && (
-             (isMember() && request.resource.data.diff(resource.data)
-                 .affectedKeys().hasOnly(['state', 'seats', 'names', 'started', 'updatedAt']))
-          || (!isMember() && freeSeat() && tookAFreeSeat()
-              && request.resource.data.diff(resource.data)
-                 .affectedKeys().hasOnly(['seats', 'names', 'updatedAt']))
+             (!isMember() && freeSeat() && tookAFreeSeat())
+          || isMember()
            );
 
       // Suppression : uniquement un membre.

@@ -1035,3 +1035,36 @@ les coups seraient refusés partout).
   jeton invalide, puis supprime la salle.
 - Le client appelle désormais `/api/action` en premier ; le repli local ne sert
   plus qu'en cas de 501/5xx.
+
+### v2026-11-30a — anti-triche complet (état figé côté client)
+
+**Règles Firestore republiées** (via Firebase CLI) :
+
+```
+allow update: if authed()
+  && saneRoom()
+  && request.resource.data.state.rev == resource.data.state.rev   // état figé
+  && request.resource.data.diff(resource.data)
+       .affectedKeys().hasOnly(['seats','names','updatedAt'])
+  && ( (!isMember() && freeSeat() && tookAFreeSeat()) || isMember() );
+```
+
+**Vérifications exécutées** (`audit/scripts/`) :
+
+| Test | Résultat |
+|---|---|
+| Écriture de `state` par un joueur connecté (`verify-rules2.js` §2) | **403** ✅ (comportement voulu) |
+| Sabotage d'une salle d'autrui | 403 ✅ |
+| Suppression par un inconnu | 403 ✅ |
+| Rejoindre une salle (seats + names) | 200 ✅ |
+| `/api/action` : lancer du bon joueur | 200 ✅ dés `[5,4]` tirés côté serveur |
+| `/api/action` : lancer par le joueur sans la main | 400 ✅ |
+| `/api/action` : jeton invalide | 403 ✅ |
+
+**Conséquence** : la triche par modification du client n'est plus possible. Le
+navigateur ne peut plus changer l'état ; il ne peut que **demander** une action
+au serveur, qui la valide avec `engine.js`.
+
+**Reste ouvert** : `allow create` autorise encore un client à fabriquer l'état
+initial de **sa propre** salle (il ne peut pas toucher aux autres). Pour fermer
+aussi ça, il faudrait déplacer la création dans une fonction serveur.
