@@ -2,7 +2,7 @@
 
 ## ▶ Joue direct : https://syro-ludo.vercel.app
 
-Ouvre le lien : l'onglet affiche **SYRO GAMES (v2026-12-01b)**.
+Ouvre le lien : l'onglet affiche **SYRO GAMES (v2026-12-01c)**.
 Si tu vois une ancienne version, fais **Ctrl+Maj+R** (vide cache Vercel).
 
 Jeu complet : **local 2/3/4 joueurs** (même écran), **vs ordinateur**, **en ligne** avec un code/lien. Thème SYRO clair/sombre, plateau qui pivote, **boutique 100% gratuite** (sans achat, sans compte).
@@ -14,7 +14,7 @@ Jeu complet : **local 2/3/4 joueurs** (même écran), **vs ordinateur**, **en li
 - **Son fiable** : le son du manger est déclenché par le **diff d'état** (donc chez **tous** les joueurs, pas seulement celui qui a joué) et l'AudioContext est réveillé à chaque interaction et au retour d'onglet.
 - **Clavier** : pions et dés focusables (`Tab` + `Entrée`/`Espace`), halo de focus, `prefers-reduced-motion` respecté.
 - **Nettoyage** : code mort Supabase supprimé (`syro-supabase.js`, `auth.js`, `supabase-config.js`), faux compteur « 1 240 en ligne » retiré, mention « Supabase » corrigée, favicon 404 remplacé, zoom mobile réautorisé, balises Open Graph ajoutées.
-- **Esthétique (v2026-12-01b)** : polices chargées par `<link rel="preconnect">` (l'`@import` bloquait le premier rendu), **~50 lignes de CSS mort** supprimées (compte/XP/classement), contrastes corrigés (note de joueur, barre « en ligne »), `color-scheme` ajouté pour les ascenseurs et champs natifs.
+- **Esthétique (v2026-12-01c)** : polices chargées par `<link rel="preconnect">` (l'`@import` bloquait le premier rendu), **~50 lignes de CSS mort** supprimées (compte/XP/classement), contrastes corrigés (note de joueur, barre « en ligne »), `color-scheme` ajouté pour les ascenseurs et champs natifs.
 
 > ⚠️ **Honnêteté technique** : en ligne, le lancer de dés est calculé par le navigateur du joueur (voir `DOCUMENTATION.md` §12). Les dés sont **équitables** (`crypto.getRandomValues`), mais un joueur qui modifie le code pourrait se donner des 6. Pour du public, il faudra un serveur autoritaire (Socket.IO).
 

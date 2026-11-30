@@ -1181,3 +1181,20 @@ Le PNG d'origine est **conservé** comme source et n'est plus référencé (donc
 téléchargé par les joueurs).
 
 Gain estimé sur mobile : ~2,5 Mo de moins au premier affichage du thème Foot.
+
+### v2026-12-01c — licence + mentions légales / confidentialité
+
+| Fichier | Contenu |
+|---|---|
+| `LICENSE` (nouveau) | MIT standard, © 2026 SYRO GAMES — le README annonçait MIT sans fichier |
+| `public/mentions.html` (nouveau) | éditeur + contact, hébergement (Vercel, Firebase), données traitées (pseudo, salle, apparences locales, IP), finalités, conservation, droits RGPD, cookies, propriété intellectuelle, âge |
+| `public/index.html` | lien « Mentions & confidentialité » dans le pied de page (il n'y en avait plus) |
+| `README.md` / `DOCUMENTATION.md` | journal |
+
+**Points de fond** :
+
+- le prénom est visible des joueurs de la même salle : c'est dit explicitement ;
+- les apparences restent en `localStorage`, jamais envoyées : c'est dit aussi ;
+- les **écussons de clubs** sont signalés comme marques de leurs propriétaires,
+  utilisés à titre d'identification — c'est un risque juridique réel à traiter
+  (remplacement par des blasons génériques possible plus tard).
