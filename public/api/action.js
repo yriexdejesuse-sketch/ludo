@@ -33,7 +33,15 @@ function serviceAccount() {
   if (_sa !== null) return _sa;
   const raw = process.env.FIREBASE_SA_JSON;
   if (!raw) { _sa = false; return false; }
-  try { _sa = JSON.parse(raw.replace(/\\n/g, '\n')); } catch (e) { _sa = false; }
+  /* La variable contient le JSON tel quel : les \n de la clé privée sont
+     DÉJÀ échappés dans la chaîne. Il ne faut donc surtout pas les remplacer
+     (ça produisait un JSON invalide). On tente le parse direct, puis une
+     version « unescape » seulement si le premier échoue. */
+  try {
+    _sa = JSON.parse(raw);
+  } catch (e1) {
+    try { _sa = JSON.parse(raw.replace(/\\n/g, '\n')); } catch (e2) { _sa = false; }
+  }
   return _sa;
 }
 async function adminToken() {
@@ -151,9 +159,7 @@ module.exports = async (req, res) => {
     res.status(501).json({
       error: 'not-configured',
       /* diagnostic temporaire : noms des variables vues par la fonction */
-      envKeys: Object.keys(process.env).filter(k => /FIREBASE|GOOGLE/i.test(k)),
-      saLen: String(process.env.FIREBASE_SA_JSON || '').length
-    });
+});
     return;
   }
 
