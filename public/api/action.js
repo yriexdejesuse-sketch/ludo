@@ -147,7 +147,15 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.status(405).json({ error: 'Méthode non autorisée.' }); return; }
   const sa = serviceAccount();
-  if (!sa) { res.status(501).json({ error: 'not-configured' }); return; }
+  if (!sa) {
+    res.status(501).json({
+      error: 'not-configured',
+      /* diagnostic temporaire : noms des variables vues par la fonction */
+      envKeys: Object.keys(process.env).filter(k => /FIREBASE|GOOGLE/i.test(k)),
+      saLen: String(process.env.FIREBASE_SA_JSON || '').length
+    });
+    return;
+  }
 
   try {
     const body = typeof req.body === 'object' && req.body ? req.body : JSON.parse(req.body || '{}');
