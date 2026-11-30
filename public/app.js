@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-11-30d';
+const APP_VERSION = 'v2026-12-01a';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -424,7 +424,16 @@ function stackOffsets(n) {
   if (n <= 1) return [[0, 0]];
   if (n === 2) return [[-8, 0], [8, 0]];
   if (n === 3) return [[-9, 4], [0, -7], [9, 4]];
-  return [[-8, -8], [8, -8], [-8, 8], [8, 8]];
+  /* Jusqu'à 8 pions sur une case (4 par couleur : les pions d'une même
+     couleur s'empilent librement, y compris sur une case protégée).
+     On les répartit sur un cercle : plus de `undefined` au-delà de 4. */
+  const out = [];
+  const r = n >= 7 ? 12 : n >= 5 ? 11 : 9;
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 * i) / n - Math.PI / 2;
+    out.push([Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r)]);
+  }
+  return out;
 }
 function playableClient() {
   if (!G || G.phase !== 'move') return [];
@@ -472,7 +481,7 @@ function syncPawns() {
         const cell = Ludo.visualCell(p.color, pos);
         const key = cell[0] + ',' + cell[1];
         const grp = groups[key];
-        const off = stackOffsets(grp.length)[grp.findIndex(g => g.color === p.color && g.idx === i)];
+        const off = stackOffsets(grp.length)[grp.findIndex(g => g.color === p.color && g.idx === i)] || [0, 0];
         pt = [cell[0] * 40 + 20 + off[0], cell[1] * 40 + 20 + off[1]];
       }
       el.style.transition = '';

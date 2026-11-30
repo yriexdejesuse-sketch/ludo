@@ -1136,3 +1136,33 @@ n'existaient déjà que pour le thème Foot.
 **Nettoyage non fait** (volontairement, sans risque) : le CSS des anciens skins
 (`.board-die.skin-music`, `[data-board-skin="board_neon"]`…) reste dans
 `style.css` mais n'est plus jamais appliqué.
+
+### v2026-12-01a — piles de pions : 4 → 8 (correctif du rendu gelé)
+
+**Règle concernée** (`engine.js`) : sur une case protégée (⭐ / ⭘), atterrir est
+**autorisé** et **sans capture** — `capture: false` :
+
+```
+var isSafeG = !!SAFE[rg];
+if (isSafeG) {
+  out.push({ pawn: i, to: fwdG, type: 'fwd', capture: false, dir: 'fwd' });
+}
+```
+
+Conséquence : 4 pions d'une couleur **et** 4 pions d'une autre peuvent occuper la
+même étoile → **8 pions sur une seule case** (pas seulement 4).
+
+**Bug** : `stackOffsets(n)` renvoyait 4 offsets quel que soit `n` au-delà de 3.
+`syncPawns` faisait `stackOffsets(grp.length)[index]` → `undefined[0]` dès le
+5ᵉ pion → exception dans le rendu (plateau figé).
+
+**Correctif** :
+
+- `stackOffsets` gère **1 à 8** positions (cercle de rayon 9 / 11 / 12 selon n) ;
+- l'accès est sécurisé : `... || [0, 0]`.
+
+Vérifié en isolation : pour n = 1…8, le nombre de positions et leur unicité sont
+corrects (8 positions distinctes à n = 8).
+
+**Note** : les cas 2 et 3 gardent leurs positions d'origine ; le cas 4 change
+légèrement (cercle au lieu des 4 coins) — même lisibilité.
