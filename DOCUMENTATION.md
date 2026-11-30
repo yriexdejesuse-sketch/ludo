@@ -1021,3 +1021,17 @@ allow update: if authed() && saneRoom()
 
 À ne publier **qu'après** avoir vérifié que `/api/action` répond 200 (sinon
 les coups seraient refusés partout).
+
+### v2026-11-30 — arbitre serveur ACTIVÉ (Vercel + compte de service)
+
+- Variable Vercel `FIREBASE_SA_JSON` créée via l'API Vercel (projet `syro-ludo`,
+  `prj_5PaoBMUOzU8yNgdMDKyBAj3kj2NN`, Root Directory `public`), cibles
+  production + preview + development.
+- Clé de compte de service générée via l'API IAM (session Firebase CLI), stockée
+  **hors dépôt** dans `SYRO GAMES/secrets/firebase-sa.json`. Vérifiée : lecture
+  Firestore en admin = HTTP 200 (les règles ne s'appliquent pas aux comptes de service).
+- Test de bout en bout : `audit/scripts/test-arbiter.js` crée une salle, lance les
+  dés via `/api/action`, vérifie le refus au mauvais joueur et le refus d'un
+  jeton invalide, puis supprime la salle.
+- Le client appelle désormais `/api/action` en premier ; le repli local ne sert
+  plus qu'en cas de 501/5xx.
