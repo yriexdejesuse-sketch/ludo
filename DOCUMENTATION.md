@@ -1090,3 +1090,25 @@ sort tant que le joueur n'a pas touché l'écran — et rien ne l'indiquait.
 
 Aucun réglage côté joueur : soit le son est déjà actif, soit le bouton lui
 indique quoi faire.
+
+### v2026-11-30c — le cri Tom est restauré à la capture (tous les thèmes)
+
+**Régression introduite en v2026-11-27f** : pour éviter le silence avec les packs
+Foot/Musique/Afro/Gaming/Animé, `playTomScream()` avait été conditionné à
+`pack === 'sound_tom' || pack === 'sound_pop'`. Résultat : avec un thème équipé,
+le cri Tom & Jerry ne jouait plus (remplacé par un son synthétisé).
+
+**Correctif** : le filtre est **supprimé** — le cri joue pour tous les packs.
+
+Ordre de secours (pour ne jamais rester silencieux) :
+
+1. `Snd.scream()` — buffer WebAudio décodé (fonctionne même quand la capture
+   vient de l'adversaire, donc sans geste local) ;
+2. élément `<audio>` (repli si le buffer n'est pas prêt) ;
+3. `Snd.capture()` synthétisé (dernier recours).
+
+`Snd.unlock()` est aussi appelé au démarrage (`init`) pour **précharger** le
+buffer : sans ça, un manger survenant dans la première seconde pouvait tomber
+avant le décodage.
+
+Fichier vérifié sur la prod : `/sounds/tom-scream.mp3` → HTTP 200, `audio/mpeg`, 46 228 octets.

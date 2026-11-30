@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-11-30b';
+const APP_VERSION = 'v2026-11-30c';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -190,21 +190,17 @@ const Snd = (() => {
 let tomAudio=null;
 function playTomScream(){
   if(document.documentElement.dataset.sound==='off') return;
-  const eq = window.SyroAuth ? window.SyroAuth.getEq() : {};
-  const pack = (eq && eq.sound) || 'sound_pop';
-  /* Le cri Tom est le son de capture des packs « Pop » et « Tom ».
-     Pour les autres packs (foot, music, afro, gaming, anime), on joue le son
-     de capture synthétisé : il ne doit JAMAIS y avoir de silence. */
-  if (pack === 'sound_tom' || pack === 'sound_pop') {
-    if (Snd.scream && Snd.scream()) return;
-    try{
-      if(!tomAudio){ tomAudio=new Audio('sounds/tom-scream.mp3'); tomAudio.volume=0.85; tomAudio.preload='auto'; }
-      tomAudio.currentTime=0;
-      const pr = tomAudio.play();
-      if (pr && pr.catch) pr.catch(()=>{});
-      return;
-    }catch(e){}
-  }
+  /* Le cri Tom & Jerry est LE son de capture, quel que soit le thème équipé.
+     Ordre de secours : buffer WebAudio → élément <audio> → son synthétisé.
+     (Une version précédente ne le jouait que pour les packs « Pop »/« Tom ». ) */
+  if (Snd.scream && Snd.scream()) return;
+  try{
+    if(!tomAudio){ tomAudio=new Audio('sounds/tom-scream.mp3'); tomAudio.volume=0.85; tomAudio.preload='auto'; }
+    tomAudio.currentTime=0;
+    const pr = tomAudio.play();
+    if (pr && pr.catch) pr.catch(()=>{ /* autoplay bloqué : le buffer prendra le relais */ });
+    return;
+  }catch(e){}
   Snd.capture();
 }
 function haptic(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms||20); }catch(e){} }
@@ -2523,6 +2519,8 @@ async function init() {
   setTimeout(offerResume, 400);
   /* apres un refresh, l'audio est bloque jusqu'au premier geste */
   setTimeout(checkAudioGate, 900);
+  /* precharge le cri Tom : sinon le 1er manger peut arriver avant le buffer */
+  try { Snd.unlock(); } catch (e) {}
 
   // FLUIDITÉ : si l'utilisateur revient sur l'onglet, on re-sync sans refresh manuel
   document.addEventListener('visibilitychange', () => {
