@@ -1166,3 +1166,18 @@ corrects (8 positions distinctes à n = 8).
 
 **Note** : les cas 2 et 3 gardent leurs positions d'origine ; le cas 4 change
 légèrement (cercle au lieu des 4 coins) — même lisibilité.
+
+### v2026-12-01b — fond du thème Foot en WebP
+
+| | Avant | Après |
+|---|---|---|
+| Fichier chargé | `img/foot-players.png` | `img/foot-players.webp` |
+| Poids | 2 765 Ko | **247 Ko** |
+| Dimensions | 1408 × 768 | identiques (aucun redimensionnement) |
+| Qualité | — | WebP q=82, méthode 6 |
+
+Conversion faite avec Pillow (`Image.save(..., 'WEBP', quality=82, method=6)`).
+Le PNG d'origine est **conservé** comme source et n'est plus référencé (donc plus
+téléchargé par les joueurs).
+
+Gain estimé sur mobile : ~2,5 Mo de moins au premier affichage du thème Foot.
