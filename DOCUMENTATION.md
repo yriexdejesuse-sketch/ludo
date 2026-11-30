@@ -1198,3 +1198,21 @@ Gain estimé sur mobile : ~2,5 Mo de moins au premier affichage du thème Foot.
 - les **écussons de clubs** sont signalés comme marques de leurs propriétaires,
   utilisés à titre d'identification — c'est un risque juridique réel à traiter
   (remplacement par des blasons génériques possible plus tard).
+
+### v2026-12-01d — purge du CSS des thèmes supprimés
+
+Depuis v2026-11-30d (thème unique Foot), de nombreux blocs CSS n'étaient plus
+jamais appliqués. Supprimés (35 lignes, 590 → 555) :
+
+- `[data-board-skin="board_neon|savanna|ocean|music|afro|gaming|anime"]`
+- `.board-die.skin-crystal|gold|music|afro|gaming|anime`
+- `.pawn-skin-neon|gold|fire|music|afro|gaming|anime` et `@keyframes fireFlick`
+- les surcharges `.board-die.skin-*.pipd`
+
+**Conservé** : `.pawn-skin-foot`, `.board-die.skin-foot`,
+`[data-board-skin="board_foot"]` (fond, ballon, dés carton, ombres).
+
+**Non touché volontairement** : les listes de classes dans `app.js`
+(`classList.remove('skin-music', …)`). Elles ne servent plus à rien, mais les
+retirer n'apporte aucun gain visible et toucherait du code de rendu — laissé
+pour une passe dédiée.
