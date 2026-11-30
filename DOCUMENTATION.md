@@ -1112,3 +1112,27 @@ buffer : sans ça, un manger survenant dans la première seconde pouvait tomber
 avant le décodage.
 
 Fichier vérifié sur la prod : `/sounds/tom-scream.mp3` → HTTP 200, `audio/mpeg`, 46 228 octets.
+
+### v2026-11-30d — un seul thème : Foot
+
+**Demande** : supprimer tous les thèmes et ne garder que Foot.
+
+| Élément | Avant | Après |
+|---|---|---|
+| `THEME_PACKS` (app.js) | 6 packs | `{foot: …}` uniquement |
+| `currentTheme()` | cherchait le pack correspondant | renvoie toujours `'foot'` |
+| Sélecteur `#themePick` (index.html) | 6 boutons | **1 bouton** « ⚽ Foot — thème unique » |
+| `SHOP_CATALOG` (syro-store.js) | 27 articles (6 thèmes) | **4 articles** : `pawn_foot`, `board_foot`, `dice_foot`, `sound_foot` |
+| Valeurs par défaut | `board_classic` / `sound_pop` | `board_foot` / `sound_foot` (forcées à l'init) |
+| Replis dans app.js | `*_classic` (9 occurrences) | `*_foot` (plus aucun `classic`) |
+
+Les anciennes sauvegardes `syro_eq` pointant vers un thème supprimé sont **écrasées**
+à chaque chargement (`SyroAuth.init`), donc un joueur qui avait « Musique » ou
+« Afro » repasse automatiquement en Foot.
+
+**Conservé** : la palette de club (16 blasons) et le sélecteur de club, qui
+n'existaient déjà que pour le thème Foot.
+
+**Nettoyage non fait** (volontairement, sans risque) : le CSS des anciens skins
+(`.board-die.skin-music`, `[data-board-skin="board_neon"]`…) reste dans
+`style.css` mais n'est plus jamais appliqué.

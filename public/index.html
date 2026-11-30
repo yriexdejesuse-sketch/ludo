@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="Ludo multijoueur gratuit, sans compte. Un code, un lien, et vous jouez.">
 <meta name="theme-color" content="#e0a82e">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%8E%B2</text></svg>">
-<link rel="stylesheet" href="style.css?v=2026-11-30c">
+<link rel="stylesheet" href="style.css?v=2026-11-30d">
 </head>
 <body>
 <div id="app">
@@ -208,15 +208,10 @@
       </div>
       <div class="pick-block" id="themeBlock">
         <h3>✨ Thème de la partie</h3>
-        <div class="seg" id="themePick" style="grid-template-columns:repeat(3,1fr);gap:8px">
-          <button data-theme="classic" class="sel">🟫 Classique<br><small>Bois Ludo</small></button>
-          <button data-theme="foot">⚽ Foot<br><small>Stade</small></button>
-          <button data-theme="music">🎵 Musique<br><small>Scène</small></button>
-          <button data-theme="afro">🦁 Afro<br><small>Kente</small></button>
-          <button data-theme="gaming">👾 Gaming<br><small>Néon</small></button>
-          <button data-theme="anime">⛩️ Animé<br><small>Sakura</small></button>
+        <div class="seg" id="themePick" style="grid-template-columns:1fr">
+          <button data-theme="foot" class="sel">⚽ Foot<br><small>Stade — thème unique</small></button>
         </div>
-        <p class="hint" id="themeHint">Tu peux aussi changer dans ✨ Apparences</p>
+        <p class="hint" id="themeHint">Palette de ton club dans ✨ Apparences</p>
       </div>
       <div class="pick-block hidden" id="clubBlock">
         <h3>🏟️ Ton club <small style="font-weight:600;color:var(--muted)">(top clubs)</small></h3>
@@ -348,10 +343,10 @@ try{ const _sm=localStorage.getItem('syro_sound'); if(_sm==='off') document.docu
 const _sb=document.getElementById('btnSound'); if(_sb) _sb.textContent=(document.documentElement.dataset.sound==='off'?'🔇':'🔊');
 // Navigation gérée par app.js (showScreen) — pas de handler inline ici
 </script>
-<script src="engine.js?v=2026-11-30c"></script>
-<script src="backends.js?v=2026-11-30c"></script>
-<script src="firebase-config.js?v=2026-11-30c"></script>
-<script src="syro-store.js?v=2026-11-30c"></script>
-<script src="app.js?v=2026-11-30c"></script>
+<script src="engine.js?v=2026-11-30d"></script>
+<script src="backends.js?v=2026-11-30d"></script>
+<script src="firebase-config.js?v=2026-11-30d"></script>
+<script src="syro-store.js?v=2026-11-30d"></script>
+<script src="app.js?v=2026-11-30d"></script>
 </body>
 </html>

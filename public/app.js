@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-11-30c';
+const APP_VERSION = 'v2026-11-30d';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -19,8 +19,9 @@ let mode = null;                 // 'local' | 'ai' | 'online'
 let setupKind = 'local';         // écran de préparation
 let aiCount = 2;
 let aiLevel = (()=>{ try{ return localStorage.getItem('syro_aiLevel')||'normal'; }catch(e){ return 'normal'; }})();
-const THEME_PACKS={classic:{pawn:'pawn_classic',board:'board_classic',dice:'dice_classic',sound:'sound_pop'},foot:{pawn:'pawn_foot',board:'board_foot',dice:'dice_foot',sound:'sound_foot'},music:{pawn:'pawn_music',board:'board_music',dice:'dice_music',sound:'sound_music'},afro:{pawn:'pawn_afro',board:'board_afro',dice:'dice_afro',sound:'sound_afro'},gaming:{pawn:'pawn_gaming',board:'board_gaming',dice:'dice_gaming',sound:'sound_gaming'},anime:{pawn:'pawn_anime',board:'board_anime',dice:'dice_anime',sound:'sound_anime'}};
-function currentTheme(){ try{ const eq=SyroAuth.getEq(); const b=eq.board||'board_classic'; return Object.keys(THEME_PACKS).find(k=>THEME_PACKS[k].board===b)||'classic'; }catch(e){ return 'classic'; } }
+/* SYRO 2026-11-30 : un seul thème — Foot. Les autres packs ont été retirés. */
+const THEME_PACKS={foot:{pawn:'pawn_foot',board:'board_foot',dice:'dice_foot',sound:'sound_foot'}};
+function currentTheme(){ return 'foot'; }
 function applyThemePack(k){ const p=THEME_PACKS[k]; if(!p) return; try{ ['pawn','board','dice','sound'].forEach(cat=>{ const id=p[cat]; const item=SyroAuth.SHOP_CATALOG.find(x=>x.id===id); if(item) SyroAuth.equipItem(id); }); if(p.board==='board_foot') footPick=pickFootClubs(); else footPick=null; try{ buildBoard(); if(G) syncPawns(); }catch(e){} }catch(e){} }
 let localCount = 2;
 let simCount = 2;
@@ -669,9 +670,9 @@ function setFace(el, n) {
   });
 }
 function applyDiceSkins(){
-  let skin='dice_classic';
+  let skin='dice_foot';
   try{ if(window.SyroAuth && SyroAuth.getEq) skin=SyroAuth.getEq().dice || skin; else { const eq=JSON.parse(localStorage.getItem('syro_eq')||'{}'); skin=eq.dice||skin; } }catch(e){}
-  document.documentElement.dataset.diceSkin = skin||'dice_classic';
+  document.documentElement.dataset.diceSkin = skin||'dice_foot';
   [$('#die0'),$('#die1')].forEach(el=>{ if(!el) return; el.classList.remove('skin-crystal','skin-gold','skin-foot','skin-music','skin-afro','skin-gaming','skin-anime','skin-classic'); el.classList.add('skin-'+skin.replace('dice_','')); });
 }
 function renderDice() {
@@ -680,7 +681,7 @@ function renderDice() {
   els.forEach((el, i) => {
     el.className = 'board-die';
     // ré-appliquer skin après reset (sinon écrasé)
-    try{ const sk=(window.SyroAuth&&SyroAuth.getEq()?SyroAuth.getEq().dice:'dice_classic').replace('dice_',''); el.classList.add('skin-'+sk); }catch(e){}
+    try{ const sk=(window.SyroAuth&&SyroAuth.getEq()?SyroAuth.getEq().dice:'dice_foot').replace('dice_',''); el.classList.add('skin-'+sk); }catch(e){}
     const v = G ? G.dice[i] : null;
     if (v == null) { el.classList.add('empty'); el.innerHTML = ''; return; }
     setFace(el, v);
@@ -979,7 +980,7 @@ function renderChrome() {
 function renderPanel() {
   scheduleLocalSave();   /* sauvegarde locale (hors ligne) : permet la reprise après refresh */
   applyBoardOrientation();
-  if(window.SyroAuth) try{ const e=SyroAuth.getEq(); document.documentElement.dataset.boardSkin=e.board||'board_classic'; document.documentElement.dataset.diceSkin=e.dice||'dice_classic'; }catch(e){}
+  if(window.SyroAuth) try{ const e=SyroAuth.getEq(); document.documentElement.dataset.boardSkin=e.board||'board_foot'; document.documentElement.dataset.diceSkin=e.dice||'dice_foot'; }catch(e){}
   renderChrome();
   syncPawns();
   try{ applySkinsToBoard(); }catch(e){}
@@ -1457,13 +1458,13 @@ function renderShop(){
 }
 function applySkinsToBoard(){
   const eq = window.SyroAuth ? SyroAuth.getEq() : {};
-  const boardSkin = eq.board || 'board_classic';
+  const boardSkin = eq.board || 'board_foot';
   document.documentElement.dataset.boardSkin = boardSkin;
-  document.documentElement.dataset.diceSkin = eq.dice||'dice_classic';
+  document.documentElement.dataset.diceSkin = eq.dice||'dice_foot';
   // pawn skins
   document.querySelectorAll('.pawn').forEach(p=>{
     p.classList.remove('pawn-skin-neon','pawn-skin-gold','pawn-skin-fire','pawn-skin-foot','pawn-skin-music','pawn-skin-afro','pawn-skin-gaming','pawn-skin-anime','pawn-skin-classic');
-    const ps = eq.pawn || 'pawn_classic';
+    const ps = eq.pawn || 'pawn_foot';
     p.classList.add('pawn-skin-'+ps.replace('pawn_',''));
   });
   // board-wrap fallback visuel fort si thème foot/music etc
@@ -2465,7 +2466,7 @@ async function init() {
   window.__SYRO_AUDIO__ = () => ({
     state: (Snd && Snd.state) ? Snd.state() : 'n/a',
     muted: document.documentElement.dataset.sound === 'off',
-    pack: (window.SyroAuth && SyroAuth.getEq ? (SyroAuth.getEq() || {}).sound : null) || 'sound_pop',
+    pack: (window.SyroAuth && SyroAuth.getEq ? (SyroAuth.getEq() || {}).sound : null) || 'sound_foot',
     blocked: document.documentElement.dataset.audioBlocked === '1'
   });
   window.__LUDO_TEST__ = () => ({
