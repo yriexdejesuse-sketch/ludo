@@ -1216,3 +1216,35 @@ jamais appliqués. Supprimés (35 lignes, 590 → 555) :
 (`classList.remove('skin-music', …)`). Elles ne servent plus à rien, mais les
 retirer n'apporte aucun gain visible et toucherait du code de rendu — laissé
 pour une passe dédiée.
+
+### v2026-12-02a — moteur du Pique (Spades), étape A
+
+**Fichiers** : `public/spades.js` (règles pures, UMD, sans DOM) et
+`test-spades.js` (17 tests). Aucun fichier du site ne les charge encore.
+
+**Règles implémentées**
+
+| Point | Choix retenu |
+|---|---|
+| Joueurs / équipes | 4 joueurs, équipes **sièges 0+2** contre **1+3** (`teamOf = seat % 2`) |
+| Donne | 52 cartes, 13 par joueur, donneur qui tourne ; le joueur à gauche du donneur entame les annonces |
+| Annonces | 0 à 13, une par joueur ; 0 = **NIL** |
+| Jeu | obligation de fournir la couleur demandée ; **pique non entamable** tant qu'il n'a pas été joué sur une autre couleur (sauf main 100 % pique) |
+| Pli | plus fort atout, sinon plus forte carte de la couleur demandée ; le gagnant entame le suivant |
+| Score équipe | annonce tenue : `10 × annonce + (plis − annonce)` ; échouée : `−10 × annonce` |
+| Sacs | `+1` par pli au-delà de l'annonce ; **10 sacs = −100**, compteur remis à 0 |
+| NIL | `+100` si 0 pli, `−100` sinon |
+| Fin | premier à **500**, ou 10 donnes |
+
+**Variante à valider** : les plis pris par un joueur en NIL **comptent** dans le
+total de son équipe (donc dans les sacs). Exemple testé : nil raté + 5 annoncés /
+6 pris → `−100 + 50 + 1 = −49`. Certaines variantes excluent ces plis.
+
+**Tests** (17/17) : distribution (52 uniques, 13/joueur) · rotation du donneur ·
+annonces invalides refusées · passage annonces→jeu · NIL · obligation de fournir ·
+pique non entamable · main 100 % pique · pique cassé · atout le plus fort ·
+plus fort de la couleur · 13 plis → `scored` · annonce tenue · annonce échouée ·
+nil réussi/raté · 10 sacs · fin à 500.
+
+**Décision de séquencement** : l'étape B (coquille multi-jeux) seule n'apporterait
+qu'un bouton mort — elle sera faite **avec** l'interface des cartes (étape C).
