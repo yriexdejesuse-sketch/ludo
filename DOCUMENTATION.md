@@ -1263,7 +1263,7 @@ match /rooms/{code} {
   ...
   match /hands/{seat} {
     function seatUid() {
-      return get(/databases//documents/rooms/)
+      return get(/databases/$(database)/documents/rooms/$(code))
                .data.seats[int(seat)].uid;
     }
     allow read:  if authed() && seatUid() == request.auth.uid;
