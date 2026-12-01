@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="Ludo multijoueur gratuit, sans compte. Un code, un lien, et vous jouez.">
 <meta name="theme-color" content="#e0a82e">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%8E%B2</text></svg>">
-<link rel="stylesheet" href="style.css?v=2026-12-02c">
+<link rel="stylesheet" href="style.css?v=2026-12-02d">
 </head>
 <body>
 <div id="app">
@@ -47,31 +47,80 @@
 
   <!-- ================= HERO — niveau ludoafrik.com/app ================= -->
   <section id="screen-hero" class="screen">
+    <!-- 1. HERO -->
     <div class="hero">
       <div class="hero-logo">🎲</div>
-      <h1>Le Ludo africain,<br>en ligne et entre amis.</h1>
-      <p>Sans compte, sans pub. Choisis ton mode et joue direct.</p>
+      <h1>Des jeux de société<br>entre amis, sans compte.</h1>
+      <p>Ludo africain et Pique. Gratuit, sans publicité, sur mobile comme sur ordinateur.</p>
       <div class="hero-badges">
-        <span class="badge live">● Multijoueur en ligne</span>
+        <span class="badge live">● 2 jeux</span>
         <span class="badge">⚡ Sans téléchargement</span>
         <span class="badge">👥 2 à 4 joueurs</span>
       </div>
       <div class="hero-ctas">
-        <button class="cta-primary" id="btnPlayGuest">🎲 Jouer maintenant →</button>
+        <button class="cta-primary" id="btnPlayGuest">🎮 Choisir un jeu →</button>
         <button class="cta-secondary" id="btnResume" style="display:none">▶ Reprendre la partie</button>
       </div>
-      <div class="hero-foot"><a href="#" id="linkRulesHero">📜 Règles du jeu</a></div>
-      <div class="hero-extra">
-        <button class="badge" id="heroShopBtn" style="cursor:pointer;">✨ Apparences</button>
-        <button class="badge" id="heroSpadesBtn" style="cursor:pointer;">🃏 Pique (local)</button>
-      </div>
-    </div>
-    <div class="hero-features">
-      <div class="feat"><span>⚡</span><b>Sans lag</b><small>Synchronisation instantanée</small></div>
-      <div class="feat"><span>🎨</span><b>Skins</b><small>Pions & plateaux</small></div>
-      <div class="feat"><span>📱</span><b>Mobile</b><small>100% tactile</small></div>
+      <div class="hero-foot"><a href="#" id="linkRulesHero">📜 Règles du Ludo</a></div>
     </div>
 
+    <!-- 2. NOS JEUX -->
+    <h2 class="home-h2">Nos jeux</h2>
+    <div class="game-grid">
+      <article class="game-card">
+        <div class="gc-top"><span class="gc-icon">🎲</span><span class="gc-tag">En ligne</span></div>
+        <h3>Ludo africain</h3>
+        <p>2 à 4 joueurs, deux dés, captures et recul pour manger. En local, contre l'ordinateur, ou avec un ami grâce à un code.</p>
+        <button class="big-btn primary" data-game="ludo">Jouer au Ludo</button>
+      </article>
+      <article class="game-card">
+        <div class="gc-top"><span class="gc-icon">🃏</span><span class="gc-tag new">Nouveau</span></div>
+        <h3>Pique (Spades)</h3>
+        <p>4 joueurs, 2 équipes, 13 cartes. Annonces, atout pique, sacs et nil. Partie locale pour l'instant.</p>
+        <button class="big-btn primary" id="heroSpadesBtn" data-game="spades">Jouer au Pique</button>
+      </article>
+    </div>
+
+    <!-- 3. COMMENT ÇA MARCHE -->
+    <h2 class="home-h2">Comment ça marche</h2>
+    <ol class="steps">
+      <li><b>Choisis ton jeu</b><span>Ludo ou Pique.</span></li>
+      <li><b>Crée ou rejoins</b><span>Un simple code suffit pour inviter un ami.</span></li>
+      <li><b>Joue</b><span>Aucun compte, aucune installation.</span></li>
+    </ol>
+
+    <!-- 4. CE QU'IL Y A DEDANS -->
+    <h2 class="home-h2">Ce qu'il y a dedans</h2>
+    <div class="hero-features">
+      <div class="feat"><span>🔒</span><b>Sans compte</b><small>aucune inscription</small></div>
+      <div class="feat"><span>🆓</span><b>Gratuit</b><small>pas de pub, pas d'achat</small></div>
+      <div class="feat"><span>📱</span><b>Mobile</b><small>100 % tactile</small></div>
+      <div class="feat"><span>🛡️</span><b>Anti-triche</b><small>coups validés côté serveur</small></div>
+    </div>
+    <div class="hero-extra">
+      <button class="badge" id="heroShopBtn" style="cursor:pointer;">✨ Apparences</button>
+    </div>
+  </section>
+
+  <!-- ================= CHOIX DU JEU ================= -->
+  <section id="screen-pick" class="screen hidden">
+    <div class="card center-text">
+      <h2>À quel jeu veux-tu jouer ?</h2>
+      <p class="hint">Les deux se jouent sans compte. Le Ludo peut se jouer en ligne, le Pique est en local pour l'instant.</p>
+      <div class="pick-grid">
+        <button class="pick-card" data-game="ludo">
+          <span class="pick-icon">🎲</span>
+          <b>Ludo africain</b>
+          <small>2 à 4 joueurs<br>local · IA · en ligne</small>
+        </button>
+        <button class="pick-card" data-game="spades">
+          <span class="pick-icon">🃏</span>
+          <b>Pique (Spades)</b>
+          <small>4 joueurs · 2 équipes<br>partie locale</small>
+        </button>
+      </div>
+      <button class="big-btn ghost" id="pickBack">← Retour</button>
+    </div>
   </section>
 
   <!-- ================= DASHBOARD CONNECTÉ (après login) ================= -->
@@ -350,12 +399,12 @@ try{ const _sm=localStorage.getItem('syro_sound'); if(_sm==='off') document.docu
 const _sb=document.getElementById('btnSound'); if(_sb) _sb.textContent=(document.documentElement.dataset.sound==='off'?'🔇':'🔊');
 // Navigation gérée par app.js (showScreen) — pas de handler inline ici
 </script>
-<script src="engine.js?v=2026-12-02c"></script>
-<script src="spades.js?v=2026-12-02c"></script>
-<script src="spades-ui.js?v=2026-12-02c"></script>
-<script src="backends.js?v=2026-12-02c"></script>
-<script src="firebase-config.js?v=2026-12-02c"></script>
-<script src="syro-store.js?v=2026-12-02c"></script>
-<script src="app.js?v=2026-12-02c"></script>
+<script src="engine.js?v=2026-12-02d"></script>
+<script src="spades.js?v=2026-12-02d"></script>
+<script src="spades-ui.js?v=2026-12-02d"></script>
+<script src="backends.js?v=2026-12-02d"></script>
+<script src="firebase-config.js?v=2026-12-02d"></script>
+<script src="syro-store.js?v=2026-12-02d"></script>
+<script src="app.js?v=2026-12-02d"></script>
 </body>
 </html>

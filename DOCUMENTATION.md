@@ -1320,3 +1320,28 @@ en admin est faite par le test) ; l'interface des cartes n'existe pas.
 
 **Non modifié** : `app.js`, `backends.js`, `api/action.js`, `firestore.rules`. Le Ludo est intact.
 
+
+### v2026-12-02d — page d'accueil multi-jeux + écran de choix
+
+**Demande** : une vraie page d'accueil « site de jeux », et un bouton principal qui demande d'abord à quel jeu jouer.
+
+**Accueil (`#screen-hero`)** — 4 sections :
+
+| Section | Contenu |
+|---|---|
+| Hero | « Des jeux de société entre amis, sans compte » + bouton **🎮 Choisir un jeu** (ancien bouton « Jouer maintenant ») |
+| Nos jeux | 2 cartes : *Ludo africain* (2-4, local/IA/en ligne) et *Pique* (4 joueurs, 2 équipes, local) |
+| Comment ça marche | 3 étapes : choisir → créer/rejoindre par code → jouer |
+| Ce qu'il y a dedans | sans compte · gratuit · mobile · anti-triche (4 tuiles) |
+
+**Écran de choix (`#screen-pick`)** : deux grandes cartes cliquables + Retour.
+
+**Navigation** (`app.js`, 3 modifications) :
+
+1. `'pick'` ajouté à la liste des écrans de `showScreen` ;
+2. `#btnPlayGuest` pointe vers `showScreen('pick')` (au lieu du menu Ludo), aux deux endroits où il était lié ;
+3. un gestionnaire `[data-game]` : `ludo` → `showScreen('menu')`, `spades` → `SpadesUI.open()`.
+
+`#heroShopBtn`, `#linkRulesHero`, `#btnResume` conservent leurs identifiants et leurs liaisons.
+
+**Non modifié** : `spades-ui.js`, `spades.js`, `backends.js`, `api/action.js`, `firestore.rules`.

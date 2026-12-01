@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-12-02c';
+const APP_VERSION = 'v2026-12-02d';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -1423,7 +1423,7 @@ function renderMyColor() {
 function showScreen(name) {
   window.showScreen = showScreen;
   clearAuto();
-  ['hero', 'dashboard', 'menu', 'setup', 'lobby', 'game', 'shop'].forEach(s =>{
+  ['hero', 'pick', 'dashboard', 'menu', 'setup', 'lobby', 'game', 'shop'].forEach(s =>{
     const el=document.getElementById('screen-' + s);
     if(el) el.classList.toggle('hidden', s !== name);
   });
@@ -2325,7 +2325,12 @@ if(btnFs){
   const dashBot = document.getElementById('dashBot'); if(dashBot) dashBot.onclick=()=> { setupKind='ai'; renderSetup(); showScreen('setup'); };
   const dashShop = document.getElementById('dashShop'); if(dashShop) dashShop.onclick=()=> showScreen('shop');
   // pseudo supprimé — sans compte
-  const btnPlayGuest=document.getElementById('btnPlayGuest'); if(btnPlayGuest) btnPlayGuest.onclick=()=> showScreen('menu');
+  const btnPlayGuest=document.getElementById('btnPlayGuest'); if(btnPlayGuest) btnPlayGuest.onclick=()=> showScreen('pick');
+  const pickBack=document.getElementById('pickBack'); if(pickBack) pickBack.onclick=()=> showScreen('hero');
+  document.querySelectorAll('[data-game]').forEach(b=> b.onclick=()=>{
+    if (b.dataset.game === 'spades') { if (window.SpadesUI) window.SpadesUI.open(); else showScreen('hero'); }
+    else showScreen('menu');
+  });
   const dashBoardBtn = document.getElementById('dashBoard'); if(dashBoardBtn) dashBoardBtn.onclick=()=> { _shopCat='plateau'; showScreen('shop'); };
   const dashSettings = document.getElementById('dashSettings'); if(dashSettings) dashSettings.onclick=()=> showScreen('auth');
   document.querySelectorAll('#shopTabs button').forEach(b=> b.onclick=()=>{ _shopCat=b.dataset.cat; renderShop(); });
