@@ -1248,3 +1248,45 @@ nil réussi/raté · 10 sacs · fin à 500.
 
 **Décision de séquencement** : l'étape B (coquille multi-jeux) seule n'apporterait
 qu'un bouton mort — elle sera faite **avec** l'interface des cartes (étape C).
+
+### v2026-12-02b — mains cachées (rooms/{code}/hands/{seat})
+
+**Problème** : le Ludo se joue à information parfaite (tout est public). Les cartes
+non : si les mains vivent dans le document de la salle, **n'importe quel joueur
+connecté** peut les lire — la règle actuelle autorise la lecture à tout compte
+authentifié.
+
+**Solution** : sous-collection séparée, une règle par siège.
+
+```
+match /rooms/{code} {
+  ...
+  match /hands/{seat} {
+    function seatUid() {
+      return get(/databases//documents/rooms/)
+               .data.seats[int(seat)].uid;
+    }
+    allow read:  if authed() && seatUid() == request.auth.uid;
+    allow write: if false;          // seul /api/action (admin) écrit
+  }
+}
+```
+
+**Vérifications exécutées** (`audit/scripts/test-hands.js`, deux comptes anonymes réels) :
+
+| Test | Résultat |
+|---|---|
+| Salle créée avec deux `uid` | 200 ✅ |
+| Mains `hands/0` et `hands/1` écrites en admin | 200 ✅ |
+| A lit sa main | 200 ✅ |
+| **A lit la main de B** | **403** ✅ |
+| B lit sa main | 200 ✅ |
+| **B lit la main de A** | **403** ✅ |
+| Nettoyage | 200 ✅ |
+
+Le `get()` dans les règles **ne dépend pas** des règles de lecture de la salle :
+même si un joueur ne peut pas lire tout le document, la vérification du siège
+fonctionne.
+
+**Non fait à ce stade** : le serveur ne distribue pas encore les mains (l'écriture
+en admin est faite par le test) ; l'interface des cartes n'existe pas.

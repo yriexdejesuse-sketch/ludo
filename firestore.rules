@@ -72,6 +72,23 @@ service cloud.firestore {
 
       // Suppression : uniquement un membre.
       allow delete: if isMember();
+
+      // ------------------------------------------------------------------
+      // MAINS CACHÉES (jeux de cartes) : rooms/{code}/hands/{seat}
+      // Chaque siège ne peut lire QUE sa propre main. L'écriture est
+      // réservée au serveur (/api/action, droits admin → contourne ces règles).
+      // Le Ludo n'utilise pas cette sous-collection : aucun effet sur lui.
+      // ------------------------------------------------------------------
+      match /hands/{seat} {
+        function mySeatDoc() {
+          return get(/databases/$(database)/documents/rooms/$(code)).data;
+        }
+        function seatUid() {
+          return mySeatDoc().seats[int(seat)].uid;
+        }
+        allow read: if authed() && seatUid() == request.auth.uid;
+        allow write: if false;
+      }
     }
 
     // Rien d'autre n'est accessible.
