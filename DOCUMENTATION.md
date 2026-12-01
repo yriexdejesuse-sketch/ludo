@@ -1290,3 +1290,33 @@ fonctionne.
 
 **Non fait à ce stade** : le serveur ne distribue pas encore les mains (l'écriture
 en admin est faite par le test) ; l'interface des cartes n'existe pas.
+
+
+### v2026-12-02c — écran de Pique jouable en local (démo)
+
+**Fichiers**
+
+| Fichier | Rôle |
+|---|---|
+| `public/spades-ui.js` (nouveau) | écran complet, état local, aucune dépendance au Ludo |
+| `public/index.html` | section `#screen-spades`, bouton « 🃏 Pique (local) » dans l'accueil, chargement de `spades.js` + `spades-ui.js` |
+| `public/style.css` | styles `.sp-*` (table verte, cartes, main, annonces, scores) |
+
+**Fonctionnement**
+
+1. Accueil → bouton **🃏 Pique (local)** → écran Pique ;
+2. « Distribuer » : 4 joueurs, 13 cartes, 2 équipes (sièges 1+3 contre 2+4) ;
+3. **Annonces** : joueur par joueur, `0 (NIL)` à 13 ;
+4. **Jeu** : la main est **floutée** jusqu'à l'appui sur « 👁 Voir ma main — joueur N » (jeu à tour de rôle sur un seul appareil) ; les cartes non jouables sont désactivées (`legalCards`) ;
+5. Le pli s'affiche au centre, le gagnant entame le suivant ;
+6. Après 13 plis : scores de la donne, puis « Donne suivante » ;
+7. Fin à 500 points : écran de victoire + « Nouvelle partie ».
+
+**Ce qui n'est pas fait**
+
+- **aucun réseau** : c'est une démo locale, pas une partie en ligne. L'écran l'indique (« partie locale ») ;
+- les mains ne passent pas par `rooms/{code}/hands/{seat}` (la brique serveur existe et est testée, elle sera branchée à l'étape suivante) ;
+- pas d'animation de carte, pas de gestion du clavier dans cet écran.
+
+**Non modifié** : `app.js`, `backends.js`, `api/action.js`, `firestore.rules`. Le Ludo est intact.
+

@@ -18,7 +18,7 @@
 <meta name="twitter:description" content="Ludo multijoueur gratuit, sans compte. Un code, un lien, et vous jouez.">
 <meta name="theme-color" content="#e0a82e">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%8E%B2</text></svg>">
-<link rel="stylesheet" href="style.css?v=2026-12-02a">
+<link rel="stylesheet" href="style.css?v=2026-12-02c">
 </head>
 <body>
 <div id="app">
@@ -63,6 +63,7 @@
       <div class="hero-foot"><a href="#" id="linkRulesHero">📜 Règles du jeu</a></div>
       <div class="hero-extra">
         <button class="badge" id="heroShopBtn" style="cursor:pointer;">✨ Apparences</button>
+        <button class="badge" id="heroSpadesBtn" style="cursor:pointer;">🃏 Pique (local)</button>
       </div>
     </div>
     <div class="hero-features">
@@ -286,6 +287,11 @@
     </div>
   </section>
 
+  <!-- ================= PIQUE (partie locale) ================= -->
+  <section id="screen-spades" class="screen hidden">
+    <div id="spRoot"></div>
+  </section>
+
   <footer class="app-footer">
     🎲 <b>SYRO GAMES</b> — jeu gratuit, sans compte, sans publicité ·
     <a href="mentions.html">Mentions &amp; confidentialité</a>
@@ -344,10 +350,12 @@ try{ const _sm=localStorage.getItem('syro_sound'); if(_sm==='off') document.docu
 const _sb=document.getElementById('btnSound'); if(_sb) _sb.textContent=(document.documentElement.dataset.sound==='off'?'🔇':'🔊');
 // Navigation gérée par app.js (showScreen) — pas de handler inline ici
 </script>
-<script src="engine.js?v=2026-12-02a"></script>
-<script src="backends.js?v=2026-12-02a"></script>
-<script src="firebase-config.js?v=2026-12-02a"></script>
-<script src="syro-store.js?v=2026-12-02a"></script>
-<script src="app.js?v=2026-12-02a"></script>
+<script src="engine.js?v=2026-12-02c"></script>
+<script src="spades.js?v=2026-12-02c"></script>
+<script src="spades-ui.js?v=2026-12-02c"></script>
+<script src="backends.js?v=2026-12-02c"></script>
+<script src="firebase-config.js?v=2026-12-02c"></script>
+<script src="syro-store.js?v=2026-12-02c"></script>
+<script src="app.js?v=2026-12-02c"></script>
 </body>
 </html>
