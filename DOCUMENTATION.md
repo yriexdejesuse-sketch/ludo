@@ -1345,3 +1345,30 @@ en admin est faite par le test) ; l'interface des cartes n'existe pas.
 `#heroShopBtn`, `#linkRulesHero`, `#btnResume` conservent leurs identifiants et leurs liaisons.
 
 **Non modifié** : `spades-ui.js`, `spades.js`, `backends.js`, `api/action.js`, `firestore.rules`.
+
+### v2026-12-08a — nouvelle palette « Nuit néon »
+
+**Demande** : le jaune des boutons principaux ne plaît plus ; passer à une palette « jeu ».
+
+**Palette retenue** (option A) :
+
+| Rôle | Avant | Après |
+|---|---|---|
+| Fond | `#0f172a` | `#0b0f1e` (indigo profond) |
+| Cartes / surfaces | `#1e293b` | `#161b33` / `#151a30` |
+| Accent principal (boutons) | `#e0a82e` jaune | **`#7c5cff` violet** |
+| Accent secondaire | `#3b82f6` bleu | **`#22d3ee` cyan** |
+| Texte | `#e2e8f0` | `#e8eaf6` |
+| Texte secondaire | `#94a3b8` | `#9aa3c7` |
+
+**Méthode** : les valeurs codées en dur ont été remplacées par des variables
+(`--accent`, `--accent2`, `--accent-rgb`, `--accent2-rgb`, `--on-accent`) puis les
+deux blocs `:root` / `[data-theme="light"]` réécrits. Plus aucune occurrence de
+`#e0a82e` / `#f59e0b` dans `style.css`.
+
+**Détail** : `--yellow` (couleur du **joueur jaune** au Ludo) est conservée à
+`#e0a82e` — c'est une couleur de pion, pas la couleur d'interface.
+La table du Pique passe de la feutrine verte à l'indigo (`#241a52` → `#0b0f1e`).
+`theme-color` (barre du navigateur mobile) passe à `#7c5cff`.
+
+**Non modifié** : aucune logique, aucun écran, aucune règle.
