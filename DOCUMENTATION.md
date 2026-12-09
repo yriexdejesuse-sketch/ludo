@@ -1524,3 +1524,27 @@ Désormais, en phase d'annonces, le bloc est rendu **au-dessus** de la table :
 voile → appui → les 13 cartes → le sélecteur d'annonce, tout en haut de l'écran.
 
 Un seul appel à `bidView()` subsiste (vérifié : 1 occurrence).
+
+### v2026-12-09g — écran Pique en vraie table de jeu
+
+**Retour utilisateur** : « les cartes ne sont pas censées être cachées ; on partage
+les cartes, je vois mes cartes, je vois la distribution, et le plateau doit être un
+rectangle avec chacun d'un côté ».
+
+**Refonte (`spades-ui.js` + CSS)** :
+
+| Avant | Après |
+|---|---|
+| voile « 👁 Voir mes cartes » avant chaque annonce | **aucun voile** : les cartes du joueur dont c'est le tour sont visibles |
+| table = 4 emplacements en grille 2×2 | **table en croix** : le joueur actif en bas, les trois autres autour (gauche / haut / droite) |
+| pas d'animation de distribution | **animation de distribution** (1 s) : dos de cartes qui apparaissent en éventail chez chaque joueur, puis la main se déplie |
+| cartes des autres invisibles sans repère | **dos de cartes visibles** (nombre restant), jamais les valeurs |
+
+**Principe retenu** : le joueur dont c'est le tour est **toujours en bas** (rotation
+automatique à chaque tour). C'est ce qui remplace le voile : chacun voit sa main
+sans cliquer, et ne voit des autres que le nombre de cartes.
+
+Les cartes jouées s'affichent au centre, chacune étiquetée `J1`, `J2`…
+
+**Non fait** : l'animation ne montre pas les cartes « voler » depuis le centre vers
+chaque siège (elles apparaissent en éventail). À améliorer si besoin.

@@ -649,3 +649,46 @@ input:focus{outline:none;border-color:var(--accent); box-shadow:0 0 0 3px rgba(v
 .sp-solo i{font-size:.58rem;color:var(--muted);font-style:normal}
 .sp-solo.active{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:420px){ .sp-modes{grid-template-columns:1fr} }
+
+/* ================== PIQUE : table de jeu (v2026-12-09g) ================== */
+.sp-felt{
+  display:grid;
+  grid-template-columns:74px 1fr 74px;
+  grid-template-areas:
+    "top top top"
+    "left center right"
+    "bottom bottom bottom";
+  gap:8px; padding:12px;
+  background:radial-gradient(ellipse at center,#241a52 0%,#0b0f1e 72%);
+  border:1.5px solid var(--line); border-radius:18px;
+}
+.sp-top{grid-area:top; justify-self:center}
+.sp-left{grid-area:left; align-self:center}
+.sp-right{grid-area:right; align-self:center}
+.sp-center{grid-area:center; display:flex; align-items:center; justify-content:center; min-height:130px}
+.sp-bottom{grid-area:bottom; display:flex; flex-direction:column; gap:6px; align-items:center}
+.sp-sat{display:flex; flex-direction:column; align-items:center; gap:4px}
+.sp-sat-head{display:flex; flex-direction:column; align-items:center; line-height:1.1}
+.sp-sat-head b{font-family:'Baloo 2',sans-serif; font-size:.9rem}
+.sp-sat-head small{font-size:.62rem; color:var(--accent)}
+.sp-sat-head i{font-size:.6rem; color:var(--muted); font-style:normal}
+.sp-backs-fan{display:flex}
+.sp-back{
+  width:20px; height:30px; border-radius:4px; margin-left:-9px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border:1px solid rgba(255,255,255,.35); box-shadow:0 2px 5px rgba(0,0,0,.45);
+  animation:dealIn .34s cubic-bezier(.2,.8,.3,1) both;
+}
+.sp-back:first-child{margin-left:0}
+.sp-hand .sp-card{animation:dealIn .3s cubic-bezier(.2,.8,.3,1) both}
+@keyframes dealIn{from{opacity:0; transform:translateY(-20px) scale(.85)} to{opacity:1; transform:none}}
+.sp-trick-row{display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; justify-content:center}
+.sp-trick-card{display:flex; flex-direction:column; align-items:center; gap:2px}
+.sp-trick-who{font-size:.6rem; color:#c4b5fd; font-weight:800}
+.sp-center-empty{color:rgba(255,255,255,.35); font-size:.8rem}
+.sp-dealing{color:#c4b5fd; font-weight:800; font-size:1rem; animation:hintBlink 1s ease-in-out infinite}
+@media (max-width:520px){
+  .sp-felt{grid-template-columns:52px 1fr 52px; padding:8px; gap:5px}
+  .sp-center{min-height:110px}
+  .sp-back{width:16px; height:24px; margin-left:-8px}
+}
