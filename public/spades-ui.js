@@ -66,6 +66,10 @@
 
     if (st.over) { root.appendChild(overView()); return; }
 
+    /* annonces : au-dessus de la table, sinon le bouton « Voir mes cartes »
+       passe sous l'ecran sur mobile et le joueur annonce sans voir sa main. */
+    if (st.phase === 'bid') root.appendChild(bidView());
+
     /* table : 4 emplacements de pli */
     var table = el('div', 'sp-table');
     for (var s = 0; s < 4; s++) {
@@ -79,8 +83,7 @@
     }
     root.appendChild(table);
 
-    /* annonces */
-    if (st.phase === 'bid') root.appendChild(bidView());
+    /* annonces : affichees AVANT la table (visible sans defiler) */
 
     /* main du joueur courant */
     if (st.phase === 'play') root.appendChild(handView());

@@ -1513,3 +1513,14 @@ ce qui n'est pas le jeu.
 - `startMatch()` met `gate = true` : le premier annonceur voit d'abord sa main ;
 - après chaque annonce, `gate = true` pour le joueur suivant ; après la 4ᵉ annonce,
   le jeu démarre et le premier à jouer révèle sa main de la même façon.
+
+### v2026-12-09f — cartes visibles dès l'annonce (position)
+
+Le bloc d'annonce (`bidView()`) était rendu **après** la table de jeu. Sur mobile,
+le bouton « 👁 Voir mes cartes » se trouvait donc **sous l'écran** : le joueur
+annonçait sans jamais voir sa main.
+
+Désormais, en phase d'annonces, le bloc est rendu **au-dessus** de la table :
+voile → appui → les 13 cartes → le sélecteur d'annonce, tout en haut de l'écran.
+
+Un seul appel à `bidView()` subsiste (vérifié : 1 occurrence).
