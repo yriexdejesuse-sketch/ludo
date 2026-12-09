@@ -189,5 +189,59 @@ t('partie terminée à 500 points', () => {
   assert.strictEqual(st.winTeam, 0);
 });
 
+
+/* ------------------------- 5. modes de jeu ------------------------- */
+t('mode par défaut = équipes', () => {
+  const st = S.createGame();
+  assert.strictEqual(st.mode, 'teams');
+  assert.strictEqual(st.rounds, 4);
+});
+
+t('mode solo : score individuel', () => {
+  const st = S.createGame({ mode: 'solo' });
+  assert.strictEqual(st.mode, 'solo');
+  st.players[0].bid = 3; st.players[0].tricks = 4;   /* +31 */
+  st.players[1].bid = 5; st.players[1].tricks = 2;   /* -50 */
+  st.players[2].bid = 0; st.players[2].nil = true; st.players[2].tricks = 0; /* +100 */
+  st.players[3].bid = 4; st.players[3].tricks = 7;   /* +43 */
+  S.scoreRound(st);
+  assert.strictEqual(st.players[0].score, 31);
+  assert.strictEqual(st.players[1].score, -50);
+  assert.strictEqual(st.players[2].score, 100);
+  assert.strictEqual(st.players[3].score, 43);
+  assert.strictEqual(st.scores[0], 0, 'les scores d\'équipe ne bougent pas en solo');
+});
+
+t('solo : 10 sacs = -100 pour ce joueur seulement', () => {
+  const st = S.createGame({ mode: 'solo' });
+  st.players[0].bags = 9;
+  st.players[0].bid = 2; st.players[0].tricks = 3;   /* +21, +1 sac -> 10 */
+  st.players[1].bid = 4; st.players[1].tricks = 4;
+  st.players[2].bid = 3; st.players[2].tricks = 3;
+  st.players[3].bid = 3; st.players[3].tricks = 3;
+  S.scoreRound(st);
+  assert.strictEqual(st.players[0].bags, 0);
+  assert.strictEqual(st.players[0].score, 21 - 100);
+});
+
+t('la partie s\'arrête après 4 manches même sans 500 points', () => {
+  const st = S.createGame();
+  st.round = 4;
+  st.players.forEach((p, i) => { p.bid = 3; p.tricks = i === 0 ? 4 : 3; });
+  S.scoreRound(st);
+  assert.strictEqual(st.over, true);
+});
+
+t('solo : vainqueur = meilleur score individuel', () => {
+  const st = S.createGame({ mode: 'solo', rounds: 1 });
+  st.players[0].bid = 5; st.players[0].tricks = 6;
+  st.players[1].bid = 3; st.players[1].tricks = 3;
+  st.players[2].bid = 2; st.players[2].tricks = 2;
+  st.players[3].bid = 2; st.players[3].tricks = 2;
+  S.scoreRound(st);
+  assert.strictEqual(st.over, true);
+  assert.strictEqual(st.winSeat, 0);
+});
+
 console.log('\n' + ok + ' réussis, ' + ko + ' échoués');
 process.exit(ko ? 1 : 0);

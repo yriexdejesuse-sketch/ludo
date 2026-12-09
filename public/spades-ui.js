@@ -42,15 +42,26 @@
     root.innerHTML = '';
     if (!st) { root.appendChild(setupView()); return; }
 
-    /* bandeau scores */
-    var head = el('div', 'sp-head');
-    var t0 = el('div', 'sp-team' + (S.teamOf(st.turn) === 0 ? ' active' : ''));
-    t0.innerHTML = '<small>Équipe A</small><b>' + st.scores[0] + '</b><i>' + st.bags[0] + ' sac(s)</i>';
+    /* bandeau scores — deux modes */
+    var head = el('div', 'sp-head' + (st.mode === 'solo' ? ' solo' : ''));
     var mid = el('div', 'sp-mid');
     mid.textContent = phaseText();
-    var t1 = el('div', 'sp-team' + (S.teamOf(st.turn) === 1 ? ' active' : ''));
-    t1.innerHTML = '<small>Équipe B</small><b>' + st.scores[1] + '</b><i>' + st.bags[1] + ' sac(s)</i>';
-    head.appendChild(t0); head.appendChild(mid); head.appendChild(t1);
+    if (st.mode === 'solo') {
+      var row = el('div', 'sp-solo-row');
+      st.players.forEach(function (p) {
+        var d = el('div', 'sp-solo' + (p.seat === st.turn ? ' active' : ''));
+        d.innerHTML = '<small>J' + (p.seat + 1) + '</small><b>' + p.score + '</b><i>' + p.bags + ' sac</i>';
+        row.appendChild(d);
+      });
+      head.appendChild(mid);
+      head.appendChild(row);
+    } else {
+      var t0 = el('div', 'sp-team' + (S.teamOf(st.turn) === 0 ? ' active' : ''));
+      t0.innerHTML = '<small>Équipe A</small><b>' + st.scores[0] + '</b><i>' + st.bags[0] + ' sac(s)</i>';
+      var t1 = el('div', 'sp-team' + (S.teamOf(st.turn) === 1 ? ' active' : ''));
+      t1.innerHTML = '<small>Équipe B</small><b>' + st.scores[1] + '</b><i>' + st.bags[1] + ' sac(s)</i>';
+      head.appendChild(t0); head.appendChild(mid); head.appendChild(t1);
+    }
     root.appendChild(head);
 
     if (st.over) { root.appendChild(overView()); return; }
@@ -109,11 +120,18 @@
   function setupView() {
     var wrap = el('div', 'sp-setup card');
     wrap.appendChild(el('h2', null, '🃏 Pique — partie locale'));
-    wrap.appendChild(el('p', 'hint', '4 joueurs sur cet appareil, 2 équipes : joueurs 1 et 3 contre joueurs 2 et 4. 13 cartes chacun, pique = atout.'));
-    var go = el('button', 'big-btn primary', '▶ Distribuer');
-    go.type = 'button';
-    go.onclick = startMatch;
-    wrap.appendChild(go);
+    wrap.appendChild(el('p', 'hint', '4 joueurs sur cet appareil, 13 cartes chacun, pique = atout, 4 manches. Choisis la façon de compter :'));
+    var modes = el('div', 'sp-modes');
+    var solo = el('button', 'sp-mode');
+    solo.type = 'button';
+    solo.innerHTML = '<b>👤 Solo</b><small>chacun pour soi<br>score individuel</small>';
+    solo.onclick = function () { startMatch('solo'); };
+    var team = el('button', 'sp-mode');
+    team.type = 'button';
+    team.innerHTML = '<b>👥 Équipes</b><small>2 contre 2<br>joueurs 1+3 contre 2+4</small>';
+    team.onclick = function () { startMatch('teams'); };
+    modes.appendChild(solo); modes.appendChild(team);
+    wrap.appendChild(modes);
     var back = el('button', 'big-btn ghost', '← Retour');
     back.type = 'button';
     back.onclick = close;
@@ -174,12 +192,17 @@
   function overView() {
     var box = el('div', 'sp-over card');
     box.appendChild(el('h2', null, '🏆 Partie terminée'));
-    if (st.winTeam === null) box.appendChild(el('p', null, 'Égalité — ' + st.scores[0] + ' partout.'));
+    if (st.mode === 'solo') {
+      if (st.winSeat === null) box.appendChild(el('p', null, 'Égalité entre joueurs.'));
+      else box.appendChild(el('p', null, 'Joueur ' + (st.winSeat + 1) + ' gagne avec ' + st.players[st.winSeat].score + ' points.'));
+      var lst = el('p', 'hint', st.players.map(function (p) { return 'J' + (p.seat + 1) + ' : ' + p.score; }).join(' · '));
+      box.appendChild(lst);
+    } else if (st.winTeam === null) box.appendChild(el('p', null, 'Égalité — ' + st.scores[0] + ' partout.'));
     else box.appendChild(el('p', null, (st.winTeam === 0 ? 'Équipe A' : 'Équipe B') + ' gagne — ' +
       st.scores[0] + ' contre ' + st.scores[1] + '.'));
     var again = el('button', 'big-btn primary', '↻ Nouvelle partie');
     again.type = 'button';
-    again.onclick = startMatch;
+    again.onclick = function () { startMatch(st ? st.mode : 'teams'); };
     box.appendChild(again);
     var back = el('button', 'big-btn ghost', '← Accueil');
     back.type = 'button';
@@ -189,8 +212,8 @@
   }
 
   /* ---------------------------- cycle de vie ---------------------------- */
-  function startMatch() {
-    st = S.createGame();
+  function startMatch(mode) {
+    st = S.createGame({ mode: mode || 'teams' });
     S.deal(st);
     gate = false;               /* les annonces sont publiques */
     gateSeat = st.turn;

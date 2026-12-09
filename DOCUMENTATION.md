@@ -1430,3 +1430,35 @@ au maximum, sans rafraîchir la page.
 **deux sièges complets** (`uid+tokenHash`) et deux noms (SYRO, Elo) — le join
 fonctionne. Le problème n'était donc pas l'attribution des sièges, mais la
 lecture de l'état.
+
+### v2026-12-09c — Pique : deux modes (solo / équipes)
+
+**Décision** : les liens fournis décrivaient **deux jeux différents** — `Dame de pique`
+(Hearts : éviter les points) et `Atout Pique` (Spades : annonces, atout, équipes).
+L'utilisateur a confirmé **Pique / Spades**.
+
+**Moteur (`spades.js`) réécrit** :
+
+| Ajout | Détail |
+|---|---|
+| `createGame({mode})` | `'teams'` (défaut) ou `'solo'` |
+| `mode: 'solo'` | chacun pour soi : `players[i].score`, `players[i].bags`, contrat individuel |
+| `rounds: 4` | la partie s'arrête après **4 manches** (ou si le score atteint `target`) |
+| `target: 500` | conservé (le texte de l'utilisateur) |
+| `winSeat` | vainqueur individuel en solo (null si égalité) |
+
+Règles inchangées : 13 cartes, pique atout, annonces 0-13 (0 = NIL), obligation de
+fournir, pique non entamable, contrat tenu = 10×annonce + sacs, raté = −10×annonce,
+10 sacs = −100, nil = ±100.
+
+**Tests : 22/22** (17 existants + 5 nouveaux) — mode par défaut, score solo,
+10 sacs solo, fin après 4 manches, vainqueur solo.
+
+**Interface (`spades-ui.js`)** : écran de choix « 👤 Solo / 👥 Équipes », tableau de
+score à 4 colonnes en solo (avec sacs), écran de fin adapté.
+
+**Reste à faire** : le **Pique en ligne** (salles + serveur + mains cachées), et
+éventuellement le **Double Nil** (zéro sans regarder les cartes, 200 points).
+
+**Variante non retenue** : `clubdejeux` interdit de défausser un pique quand on n'a
+pas la couleur. Nous autorisons la défausse (règle standard). À trancher si besoin.
