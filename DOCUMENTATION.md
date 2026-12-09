@@ -1372,3 +1372,31 @@ La table du Pique passe de la feutrine verte à l'indigo (`#241a52` → `#0b0f1e
 `theme-color` (barre du navigateur mobile) passe à `#7c5cff`.
 
 **Non modifié** : aucune logique, aucun écran, aucune règle.
+
+### v2026-12-09a — URGENT : lancer manuel + synchronisation forcée
+
+**1. Lancer automatique supprimé**
+
+`maybeAutoRoll()` (ajouté en v2026-11-27m) lançait les dés 650 ms après le début
+du tour. Supprimé : le joueur clique lui-même les dés. Le bandeau rappelle
+« Clique sur les deux dés au milieu du plateau » et l'indice reprend
+« 👆 Clique sur les dés pour lancer ».
+
+**2. Synchronisation en ligne corrigée**
+
+Le chien de garde (`startOnlineWatchdog`) sortait immédiatement si `busy()`
+(animation en cours) était vrai. Si une animation ne se terminait pas — erreur
+pendant `animateDiff`, onglet en arrière-plan, etc. — **il ne sondait plus jamais**
+et l'adversaire restait invisible jusqu'au rechargement.
+
+Nouveau comportement :
+
+| Avant | Après |
+|---|---|
+| `if (busy()) return;` | si `busy()` depuis **> 4 s**, on force `animating = false`, `rollAnim = false`, `queuedCommit = null` |
+| applique sans comparer | compare `resp.state.rev` à `G.rev` : **si différent, le serveur fait foi**, les animations sont coupées et l'état est appliqué |
+| intervalle 2,5 s | **1,5 s** |
+| `lastActionAt < 2000 ms` → retour | supprimé (plus de trou de 2 s après une action) |
+
+En clair : même si une animation se bloque, la partie se resynchronise en 1,5 s
+au maximum, sans rafraîchir la page.

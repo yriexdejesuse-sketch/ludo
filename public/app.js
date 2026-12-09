@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-12-08a';
+const APP_VERSION = 'v2026-12-09a';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -718,7 +718,7 @@ function renderHint() {
       : `${LABEL[cur]} joue…`;
     return;
   }
-  if (G.phase === 'roll') h.textContent = '🎲 Les dés se lancent…';
+  if (G.phase === 'roll') h.textContent = '👆 Clique sur les dés pour lancer';
   else h.textContent = selectedDie != null ? '👆 Choisis un pion' : '👆 Choisis un dé';
 }
 let rollTimer = null, rollCycler = null;
@@ -996,7 +996,6 @@ function renderPanel() {
   checkOver();
   updateSimPauseUI();
   scheduleAi();
-  maybeAutoRoll();
   // chrono : uniquement en ligne
   if(mode==='online' && G && started && !G.over && canAct() && !isAiTurn() && !busy()){
     if(!turnTimer) startChrono();
@@ -1255,23 +1254,7 @@ async function doFinish() {
 /* ============================================================
    ORDINATEUR (IA)
    ============================================================ */
-/* Lancer automatique : plus besoin de cliquer les dés.
-   Le lancer part ~0,65 s après le début du tour ; on ne clique plus que le pion. */
-let autoRollTimer = null;
-function maybeAutoRoll() {
-  clearTimeout(autoRollTimer);
-  autoRollTimer = null;
-  if (!G || G.over || !started || busy() || rollAnim) return;
-  if (G.phase !== 'roll') return;
-  if (isAiTurn()) return;      /* l'IA a son propre minuteur */
-  if (!canAct()) return;       /* pas mon tour (en ligne) */
-  autoRollTimer = setTimeout(() => {
-    autoRollTimer = null;
-    if (!G || G.over || G.phase !== 'roll' || busy()) return;
-    if (!canAct()) return;
-    doRoll();
-  }, 650);
-}
+/* (lancer automatique retiré le 2026-12-09 : le joueur clique lui-même les dés) */
 
 function isAiTurn() {  if (mode === 'sim' && G && !G.over && started) return true;
   return mode === 'ai' && G && !G.over && started && aiColors.has(Ludo.currentColor(G));
@@ -2555,22 +2538,33 @@ async function init() {
   // Fluidité online : filet de sécurité anti-blocage + barre état
   // SYRO 2026-11-27 : on ne se fie plus à navigator.onLine (souvent faux sur mobile)
   // et on ne sonde pas pendant une animation ni juste après une action (anti-clignotement).
-  let _onlineWatchdog=null, _syncFails=0, _stallRev=-1, _stallSince=0, _stallWarned=false;
+  let _onlineWatchdog=null, _syncFails=0, _stallRev=-1, _stallSince=0, _stallWarned=false, _animStuck=0;
   function startOnlineWatchdog(){
     if(_onlineWatchdog) clearInterval(_onlineWatchdog);
-    _syncFails=0; _stallRev=-1; _stallSince=Date.now(); _stallWarned=false;
+    _syncFails=0; _stallRev=-1; _stallSince=Date.now(); _stallWarned=false; _animStuck=0;
     _onlineWatchdog=setInterval(async()=>{
       if(mode!=='online' || !room.code) return;
       if(document.visibilityState==='hidden') return;
-      if(busy()) return;
-      if(Date.now() - lastActionAt < 2000) return;
+      /* Une animation qui ne se termine pas ne doit plus geler la synchro :
+         au bout de 4 s on la coupe et on laisse l'état du serveur reprendre. */
+      if(busy()){
+        if(!_animStuck) _animStuck = Date.now();
+        else if(Date.now() - _animStuck > 4000){
+          animating = false; rollAnim = false; queuedCommit = null; _animStuck = 0;
+        } else return;
+      } else _animStuck = 0;
       try{
         const s=Date.now();
         const r=await Backend.getState(room.code, room.token);
         if(r && !r.error){
-          applyServer(r,false); trackPing(s); _syncFails=0;
-          /* Détection « l'adversaire ne répond pas » : en ligne, rien ne peut
-             forcer son navigateur à jouer — on prévient au moins le joueur. */
+          /* Si le serveur a une révision différente, il fait FOI : on applique
+             même si une animation est en cours (c'était la cause du « je dois
+             rafraîchir pour voir le coup de l'adversaire »). */
+          const serverRev = r.state ? r.state.rev : null;
+          if(!G || (serverRev != null && serverRev !== G.rev)){
+            animating = false; rollAnim = false; queuedCommit = null;
+          }
+          applyServer(r, false); trackPing(s); _syncFails=0;
           if (G && !G.over && started) {
             if (!canAct()) {
               if (G.rev !== _stallRev) { _stallRev = G.rev; _stallSince = Date.now(); _stallWarned = false; }
@@ -2584,7 +2578,7 @@ async function init() {
         else if(r && r.error){ _syncFails++; updateOnlineBar(false); }
       }catch(e){ _syncFails++; updateOnlineBar(false); }
       if(_syncFails===3) toast('📶 Synchronisation difficile — vérifie ta connexion');
-    }, 2500);
+    }, 1500);
   }
   const _origStartWatch = startWatch;
   startWatch = async function(){ const r=await _origStartWatch.apply(this, arguments); updateOnlineBar(navigator.onLine!==false); startOnlineWatchdog(); return r; };
