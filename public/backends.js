@@ -205,7 +205,15 @@
       async getState(code, token) {
         const { db, api } = await sdk();
         const ref = api.doc(db, 'rooms', code);
-        const snap = await api.getDoc(ref);
+        /* getDocFromServer force une lecture réseau : sans ça, Firestore peut
+           répondre depuis son cache local et l'adversaire paraît immobile
+           (c'était une des causes du « je dois rafraîchir »). */
+        let snap;
+        try {
+          snap = api.getDocFromServer ? await api.getDocFromServer(ref) : await api.getDoc(ref);
+        } catch (e) {
+          snap = await api.getDoc(ref);   /* hors ligne : on accepte le cache */
+        }
         if (!snap.exists()) return { error: 'Partie introuvable (code invalide).' };
         return publicOf(snap.data(), token || null);
       },

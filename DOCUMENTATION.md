@@ -1400,3 +1400,33 @@ Nouveau comportement :
 
 En clair : même si une animation se bloque, la partie se resynchronise en 1,5 s
 au maximum, sans rafraîchir la page.
+
+### v2026-12-09b — synchro : lecture serveur forcée + écoute qui se relance
+
+**Symptôme rapporté** : après le coup de l'adversaire, le jeu affiche encore
+« c'est au tour de l'autre » ; il faut recharger.
+
+**Deux causes cumulées, corrigées :**
+
+1. **Lecture depuis le cache** — `getState` utilisait `getDoc`, qui peut répondre
+   depuis le cache local Firestore. Si l'écoute temps réel est morte, le cache ne
+   bouge plus : le sondage renvoyait donc **le même état figé** toutes les 1,5 s.
+   → `getDocFromServer` quand disponible (repli `getDoc` hors ligne).
+
+2. **Écoute temps réel morte sans se rallumer** — un `onSnapshot` peut rester
+   silencieux après une coupure réseau.
+   → on horodate chaque événement (`lastSnapAt`) ; si aucun événement depuis
+   **8 s**, on relance l'écoute (`startWatch`), au plus une fois toutes les 20 s.
+
+**Ajouts visibles** :
+
+- bouton **🎲 Lancer les dés** dans le bandeau (visible seulement quand c'est ton
+  tour et que la phase est au lancer) — il sert aussi de témoin : si l'adversaire
+  ne le voit jamais, c'est qu'il n'a pas de siège ;
+- message « 👁 Tu regardes la partie : tu n'as pas de siège » si un joueur est en
+  spectateur malgré lui.
+
+**Vérification en base** (lecture réelle des salles) : la salle `5UKQY` a bien
+**deux sièges complets** (`uid+tokenHash`) et deux noms (SYRO, Elo) — le join
+fonctionne. Le problème n'était donc pas l'attribution des sièges, mais la
+lecture de l'état.

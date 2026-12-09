@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-12-09a';
+const APP_VERSION = 'v2026-12-09b';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -977,6 +977,14 @@ function renderChrome() {
     </div>`;
   }).join('');
 
+  /* Bouton « Lancer les dés » : visible quand c'est MON tour et que la phase est au lancer.
+     Il sert aussi de témoin : si l'adversaire ne le voit jamais, c'est qu'il n'a pas de siège. */
+  const _rb = document.getElementById('rollBtn');
+  if (_rb) _rb.classList.toggle('hidden', !(mode === 'online' && started && !G.over && canAct() && G.phase === 'roll' && !busy()));
+  if (mode === 'online' && started && !G.over && !you && !window.__SYRO_NO_SEAT_WARNED__) {
+    window.__SYRO_NO_SEAT_WARNED__ = true;
+    try { toast('👁 Tu regardes la partie : tu n\'as pas de siège. Demande un nouveau code.'); } catch (e) {}
+  }
   const showFinish = !G.over && started && G.ranks.length > 0;
   $('#finishBtn').classList.toggle('hidden', !showFinish);
 
@@ -1918,8 +1926,10 @@ function quitOnlineToHome(){
   started = false;
   showScreen('hero');
 }
+let lastSnapAt = 0;   /* dernier événement reçu de l'écoute temps réel */
 function onRoomState(resp) {
   if (!resp) return;
+  lastSnapAt = Date.now();
   if (resp._transient) { /* Firestore reconnexion automatique — pas de kick */ return; }
   if (resp.error) {
     const fatal = /introuvable|n'existe plus|invalide|introuvable/i.test(resp.error);
@@ -2131,6 +2141,8 @@ function bind() {
   if ($('#btnPlayGuest')) $('#btnPlayGuest').onclick = goMenu;
   if ($('#btnResume')) $('#btnResume').onclick = () => resumeLocalGame();
   if (document.getElementById('errReload')) document.getElementById('errReload').onclick = () => location.reload();
+  const _rollBtn = document.getElementById('rollBtn');
+  if (_rollBtn) _rollBtn.onclick = () => { try { Snd.unlock(); } catch (e) {} doRoll(); };
   const _sg = document.getElementById('soundGate');
   if (_sg) _sg.onclick = () => { Snd.unlock(); Snd.click(); _sg.classList.add('hidden'); haptic(12); };
   if ($('#btnBackHero')) $('#btnBackHero').onclick = goHero;
@@ -2538,7 +2550,7 @@ async function init() {
   // Fluidité online : filet de sécurité anti-blocage + barre état
   // SYRO 2026-11-27 : on ne se fie plus à navigator.onLine (souvent faux sur mobile)
   // et on ne sonde pas pendant une animation ni juste après une action (anti-clignotement).
-  let _onlineWatchdog=null, _syncFails=0, _stallRev=-1, _stallSince=0, _stallWarned=false, _animStuck=0;
+  let _onlineWatchdog=null, _lastWatchRestart=0, _syncFails=0, _stallRev=-1, _stallSince=0, _stallWarned=false, _animStuck=0;
   function startOnlineWatchdog(){
     if(_onlineWatchdog) clearInterval(_onlineWatchdog);
     _syncFails=0; _stallRev=-1; _stallSince=Date.now(); _stallWarned=false; _animStuck=0;
@@ -2578,10 +2590,17 @@ async function init() {
         else if(r && r.error){ _syncFails++; updateOnlineBar(false); }
       }catch(e){ _syncFails++; updateOnlineBar(false); }
       if(_syncFails===3) toast('📶 Synchronisation difficile — vérifie ta connexion');
+      /* Écoute temps réel muette depuis 8 s ? On la relance (au plus toutes les 20 s).
+         Firestore peut laisser un listener mort après une coupure réseau : c'est
+         une des causes du « l'autre a joué mais je vois encore mon tour ». */
+      if (Date.now() - lastSnapAt > 8000 && Date.now() - _lastWatchRestart > 20000) {
+        _lastWatchRestart = Date.now();
+        try { startWatch(); } catch (e) {}
+      }
     }, 1500);
   }
   const _origStartWatch = startWatch;
-  startWatch = async function(){ const r=await _origStartWatch.apply(this, arguments); updateOnlineBar(navigator.onLine!==false); startOnlineWatchdog(); return r; };
+  startWatch = async function(){ lastSnapAt = Date.now(); const r=await _origStartWatch.apply(this, arguments); updateOnlineBar(navigator.onLine!==false); startOnlineWatchdog(); return r; };
   const _origStopWatch = stopWatch;
   stopWatch = function(){ if(_onlineWatchdog){ clearInterval(_onlineWatchdog); _onlineWatchdog=null; } updateOnlineBar(true); return _origStopWatch.apply(this, arguments); };
   window.addEventListener('online', ()=> updateOnlineBar(true));
