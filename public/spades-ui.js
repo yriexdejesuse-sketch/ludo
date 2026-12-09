@@ -233,6 +233,7 @@
   function close() {
     var host = document.getElementById('screen-spades');
     if (host) host.classList.add('hidden');
+    st = null; gate = false; gateSeat = 0;   /* on repart de zero au prochain ouvrir */
     if (window.showScreen) window.showScreen('hero');
     else { var h = document.getElementById('screen-hero'); if (h) h.classList.remove('hidden'); }
   }

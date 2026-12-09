@@ -1462,3 +1462,31 @@ score à 4 colonnes en solo (avec sacs), écran de fin adapté.
 
 **Variante non retenue** : `clubdejeux` interdit de défausser un pique quand on n'a
 pas la couleur. Nous autorisons la défausse (règle standard). À trancher si besoin.
+
+### v2026-12-09d — bouton Quitter : sortie réellement propre
+
+**Symptômes** : après « Quitter », l'IA continuait à jouer (sons en arrière-plan),
+et un rechargement reprenait la partie qu'on venait de quitter.
+
+**Cause** : le gestionnaire de `#btnLeave` ne faisait que `showScreen('hero')` —
+il ne coupait ni le chrono, ni `autoTimer`, ni la sauvegarde locale, et laissait
+`mode = 'ai'` + `G` en mémoire. `scheduleAi()` pouvait donc relancer l'IA, qui
+continuait à jouer et à déclencher des sons.
+
+**Correctif** : nouvelle fonction unique `quitGame()` (exposée en `window.quitGame`) :
+
+| Action | Détail |
+|---|---|
+| minuteurs | `aiTimer`, `autoTimer` (via `clearAuto`), `turnTimer` (via `clearChrono`), `saveTimer` |
+| réseau | `stopWatch()` |
+| son | `tomAudio.pause()` + `currentTime = 0` |
+| sauvegarde | `clearLocalGame()` → **plus de reprise au refresh** |
+| état | `G = null`, `mode = null`, `you = null`, `started = false`, `room` vidé, animations remises à zéro |
+| URL | `?room=` retiré |
+| écran | `modalOver` fermé, plein écran quitté, retour à l'accueil |
+
+`#btnLeave` et `#btnLeaveLobby` appellent `quitGame()`.
+
+**Côté Pique** : `close()` remet `st = null`, `gate = false` — rouvrir l'écran
+repart d'une nouvelle partie, et rien ne continue en arrière-plan (l'écran Pique
+n'a ni minuteur ni son propre).

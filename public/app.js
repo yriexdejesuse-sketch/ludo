@@ -5,7 +5,7 @@
    ============================================================ */
 
 const NS = 'http://www.w3.org/2000/svg';
-const APP_VERSION = 'v2026-12-09c';
+const APP_VERSION = 'v2026-12-09d';
 const LABEL = { red: 'Rouge', green: 'Vert', yellow: 'Jaune', blue: 'Bleu' };
 const EMOJI = { red: '🔴', green: '🟢', yellow: '🟡', blue: '🔵' };
 const HEX = { red: '#e5484d', green: '#2eb67d', yellow: '#f5a524', blue: '#3b82f6' };
@@ -1919,6 +1919,30 @@ function clearRoomUrl(){
   try { history.replaceState(null, '', location.pathname); } catch(e){}
   room = { code: null, token: null };
 }
+/* Sortie propre : coupe TOUS les minuteurs, le son, efface la sauvegarde
+   et l'etat. Sans ca, l'IA continuait a jouer (sons) et le refresh
+   reprenait la partie qu'on venait de quitter. */
+function quitGame() {
+  clearTimeout(aiTimer); aiTimer = null;
+  clearTimeout(saveTimer); saveTimer = null;
+  try { clearAuto(); } catch (e) {}
+  try { clearChrono(); } catch (e) {}
+  try { stopWatch(); } catch (e) {}
+  try { setSimPaused(false); } catch (e) {}
+  /* coupe un son eventuellement en cours */
+  try { if (tomAudio) { tomAudio.pause(); tomAudio.currentTime = 0; } } catch (e) {}
+  clearLocalGame();
+  G = null; started = false; mode = null; you = null; overShown = false;
+  room = { code: null, token: null };
+  legal = { 0: [], 1: [], sum: [] };
+  selectedDie = null; animating = false; rollAnim = false; queuedCommit = null;
+  try { $('#modalOver').classList.add('hidden'); } catch (e) {}
+  try { document.getElementById('screen-game').classList.remove('fs'); } catch (e) {}
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  showScreen('hero');
+}
+window.quitGame = quitGame;
+
 function quitOnlineToHome(){
   stopWatch();
   clearRoomUrl();
@@ -2233,7 +2257,7 @@ function bind() {
   };
   $('#btnLeaveLobby').onclick = () => {
     if (!confirm('Quitter le salon ?')) return;
-    quitOnlineToHome();
+    quitGame();
   };
 /* ---------- plein écran plateau ---------- */
 const btnFs = $('#btnFs');
@@ -2255,10 +2279,7 @@ if(btnFs){
 }
   $('#btnLeave').onclick = () => {
     if (mode === 'online' && !confirm('Quitter la partie ?')) return;
-    clearTimeout(aiTimer);
-    setSimPaused(false);
-    if (mode === 'online') quitOnlineToHome();
-    else { stopWatch(); showScreen('hero'); }
+    quitGame();
   };
 
   const simBtn=$('#simPauseBtn'); if(simBtn) simBtn.onclick = () => setSimPaused(!simPaused);
