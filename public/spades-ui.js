@@ -141,7 +141,23 @@
 
   function bidView() {
     var wrap = el('div', 'sp-bid');
-    wrap.appendChild(el('div', 'sp-bid-who', 'Joueur ' + (st.turn + 1) + ' — combien de plis ?'));
+    /* On annonce APRÈS avoir vu sa main : sans les cartes, l'annonce serait un pari aveugle. */
+    if (gate) {
+      var g = el('div', 'sp-gate');
+      var see = el('button', 'big-btn primary', '👁 Voir mes cartes — joueur ' + (st.turn + 1));
+      see.type = 'button';
+      see.onclick = function () { gate = false; render(); };
+      g.appendChild(see);
+      wrap.appendChild(g);
+      return wrap;
+    }
+    var hand = st.players[st.turn].hand;
+    var rowH = el('div', 'sp-hand');
+    hand.forEach(function (c) { rowH.appendChild(cardEl(c, { disabled: true })); });
+    wrap.appendChild(el('div', 'sp-hand-label', 'Joueur ' + (st.turn + 1) + ' — tes 13 cartes'));
+    wrap.appendChild(rowH);
+
+    wrap.appendChild(el('div', 'sp-bid-who', 'Combien de plis penses-tu remporter ?'));
     var row = el('div', 'sp-bid-row');
     var sel = el('select', 'sp-bid-select');
     for (var v = 0; v <= 13; v++) {
@@ -215,7 +231,7 @@
   function startMatch(mode) {
     st = S.createGame({ mode: mode || 'teams' });
     S.deal(st);
-    gate = false;               /* les annonces sont publiques */
+    gate = true;                /* on montre d'abord la main, puis on annonce */
     gateSeat = st.turn;
     render();
   }

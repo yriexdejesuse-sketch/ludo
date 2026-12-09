@@ -1490,3 +1490,26 @@ continuait à jouer et à déclencher des sons.
 **Côté Pique** : `close()` remet `st = null`, `gate = false` — rouvrir l'écran
 repart d'une nouvelle partie, et rien ne continue en arrière-plan (l'écran Pique
 n'a ni minuteur ni son propre).
+
+### v2026-12-09e — annonces : voir sa main AVANT d'annoncer
+
+**Défaut signalé (à juste titre)** : en phase d'annonces, l'écran n'affichait que le
+sélecteur « combien de plis ? ». On annonçait donc **sans voir ses 13 cartes** —
+ce qui n'est pas le jeu.
+
+**Déroulement réel (rappel)** :
+
+1. distribution de 13 cartes ;
+2. chaque joueur **regarde sa main** puis annonce 0 à 13 plis ;
+3. les annonces des partenaires s'additionnent (contrat d'équipe) ;
+4. 13 plis sont joués (obligation de fournir, atout pique) ;
+5. décompte : contrat tenu/raté, sacs, nil.
+
+**Correctif (`spades-ui.js`)** :
+
+- `bidView()` commence par le **voile** « 👁 Voir mes cartes — joueur N » ;
+- une fois révélées, les 13 cartes s'affichent (non cliquables) **au-dessus** des
+  contrôles d'annonce ;
+- `startMatch()` met `gate = true` : le premier annonceur voit d'abord sa main ;
+- après chaque annonce, `gate = true` pour le joueur suivant ; après la 4ᵉ annonce,
+  le jeu démarre et le premier à jouer révèle sa main de la même façon.
