@@ -1548,3 +1548,32 @@ Les cartes jouées s'affichent au centre, chacune étiquetée `J1`, `J2`…
 
 **Non fait** : l'animation ne montre pas les cartes « voler » depuis le centre vers
 chaque siège (elles apparaissent en éventail). À améliorer si besoin.
+
+### v2026-12-09h — le vrai mode : TOI contre 3 ORDINATEURS
+
+**Correction de fond** : l'écran « 4 joueurs sur un appareil » était une erreur de
+conception. Au Pique, on ne montre pas ses cartes aux autres : faire tourner
+l'appareil ne tient pas. Le mode visé est :
+
+- **solo** = 1 humain + **3 ordinateurs**, chacun pour soi ;
+- **en ligne** (à venir) = 1 à 4 humains sur leurs écrans, les sièges restants
+  tenus par des ordinateurs ;
+- **aucune équipe, aucun partenaire** — jeu individuel.
+
+**Ajouts**
+
+| Fichier | Rôle |
+|---|---|
+| `public/spades-ai.js` (nouveau) | IA : annonce (As, Rois protégés, longueur à pique, coupes) et jeu (gagne au plus petit, défausse la plus basse hors pique) |
+| `public/spades-ui.js` (réécrit) | table fixe : **toi en bas**, Ordi 1 à gauche, Ordi 2 en haut, Ordi 3 à droite ; les bots jouent avec 650/750 ms de délai |
+| `index.html` | chargement de `spades-ai.js` |
+
+**Vérification** : 300 parties simulées (4 IA), 900 manches, **0 erreur** — aucune
+carte illégale, aucune partie bloquée.
+
+**Interface** : plus de choix Solo/Équipes (le jeu est individuel) ; écran de départ
+« ▶ Commencer », ta main visible en bas, dos de cartes des trois ordinateurs autour,
+pli au centre, scores sur 4 colonnes, manche suivante, fin de partie.
+
+**À faire ensuite** : le **multijoueur en ligne** (1 à 4 humains, sièges restants en
+IA) — les mains cachées par siège sont déjà en place et testées.
